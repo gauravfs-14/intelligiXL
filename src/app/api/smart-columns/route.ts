@@ -5,11 +5,14 @@ import { smartColumnConfigSchema } from "@/lib/validation/smart-column";
 import { ApiError, withErrorHandling } from "@/lib/api/respond";
 import { versionModelData } from "@/lib/smart-columns/version-model-data";
 import { logActivity } from "@/lib/activity/log";
+import { assertHubModelAdded } from "@/lib/decision-models/hub";
 
 const createSchema = z.object({
   workspaceId: z.string().min(1),
   datasetId: z.string().min(1),
   config: smartColumnConfigSchema,
+  /** Optional gold-label column for evaluation (never sent to the model). */
+  referenceColumn: z.string().min(1).optional(),
 });
 
 // FR-007 — creates a Smart Column and its first version (version 1).
@@ -22,6 +25,10 @@ export const POST = withErrorHandling(async (req: Request) => {
   if (dup) throw new ApiError(409, `A Smart Column named "${body.config.name}" already exists on this dataset.`);
 
   const modelData = versionModelData(body.config);
+  await assertHubModelAdded(modelData.modelProvider, modelData.modelIdentifier);
+  if (body.referenceColumn && body.config.sourceColumns.includes(body.referenceColumn)) {
+    throw new ApiError(422, "The reference column can't also be a source column: the model would see the answer.");
+  }
 
   const { smartColumn } = await prisma.$transaction(async (tx) => {
     const smartColumn = await tx.smartColumn.create({
@@ -30,6 +37,7 @@ export const POST = withErrorHandling(async (req: Request) => {
         datasetId: body.datasetId,
         name: body.config.name,
         type: body.config.type,
+        referenceColumn: body.referenceColumn,
       },
     });
     const version = await tx.smartColumnVersion.create({

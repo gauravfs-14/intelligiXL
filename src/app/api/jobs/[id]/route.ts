@@ -52,7 +52,7 @@ export const PATCH = withErrorHandling(async (req: Request, { params }: Params) 
     workspaceId: job.workspaceId,
     category: "generation",
     action: "generation.cancelled",
-    summary: `Cancelled the ${job.smartColumn ? `“${job.smartColumn.name}” ` : ""}generation run (${job.completedItems.toLocaleString()} of ${job.totalItems.toLocaleString()} rows done)`,
+    summary: `Cancelled ${job.label ? `“${job.label}”` : `the ${job.smartColumn ? `“${job.smartColumn.name}” ` : ""}generation run`} (${job.completedItems.toLocaleString()} of ${job.totalItems.toLocaleString()} rows done)`,
     dataset: job.dataset ? { id: job.dataset.id, name: job.dataset.filename } : null,
     metadata: { jobId: id },
   });

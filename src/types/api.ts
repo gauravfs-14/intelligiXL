@@ -29,6 +29,8 @@ export interface JobDto {
   datasetId: string | null;
   smartColumnId: string | null;
   smartColumnVersionId: string | null;
+  /** Set for comparison, embedding and experiment runs. */
+  label?: string | null;
   createdAt: string;
   finishedAt: string | null;
   logs?: JobLogEntry[] | null;

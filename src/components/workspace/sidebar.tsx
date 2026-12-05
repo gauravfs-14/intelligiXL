@@ -19,6 +19,7 @@ import {
   Settings,
   History,
   Microscope,
+  FlaskConical,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo, Wordmark } from "@/components/logo";
@@ -45,9 +46,10 @@ const SECTIONS = [
   { key: "explore", label: "Explore", icon: Microscope, hint: "03" },
   { key: "insights", label: "Insights", icon: BarChart3, hint: "04" },
   { key: "review", label: "Review", icon: ListChecks, hint: "05" },
-  { key: "templates", label: "Templates", icon: LayoutTemplate, hint: "06" },
-  { key: "activity", label: "Activity", icon: History, hint: "07" },
-  { key: "settings", label: "Settings", icon: Settings, hint: "08" },
+  { key: "evaluate", label: "Evaluate", icon: FlaskConical, hint: "06" },
+  { key: "templates", label: "Templates", icon: LayoutTemplate, hint: "07" },
+  { key: "activity", label: "Activity", icon: History, hint: "08" },
+  { key: "settings", label: "Settings", icon: Settings, hint: "09" },
 ];
 
 const COLLAPSE_STORAGE_KEY = "intelligixl:sidebar-collapsed";

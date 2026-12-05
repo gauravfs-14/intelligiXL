@@ -1,11 +1,15 @@
 import { jevDecisionModel } from "./jev";
 import { layaDecisionModel } from "./laya";
+import { kevDecisionModel } from "./kev";
+import { hubDecisionModel } from "./hub";
 import type { ModelProviderId } from "./catalog";
 import type { DecisionModel } from "./types";
 
 const REGISTRY: Record<ModelProviderId, DecisionModel> = {
   typesafe: jevDecisionModel,
   laya: layaDecisionModel,
+  kev: kevDecisionModel,
+  huggingface: hubDecisionModel,
 };
 
 /** Provider registry — call sites pick a provider per Smart Column version

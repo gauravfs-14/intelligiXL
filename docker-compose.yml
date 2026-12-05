@@ -68,6 +68,13 @@ services:
       #   laya-serve on the host http://host.docker.internal:8000
       LAYA_BASE_URL: ${DOCKER_LAYA_BASE_URL:-}
       LAYA_API_KEY: ${LAYA_API_KEY:-}
+      # Same reasoning for Kev, which usually runs on the host (make kev, MLX
+      # on Apple Silicon): e.g. DOCKER_KEV_0_8B_BASE_URL=http://host.docker.internal:8009
+      KEV_0_8B_BASE_URL: ${DOCKER_KEV_0_8B_BASE_URL:-}
+      KEV_4B_BASE_URL: ${DOCKER_KEV_4B_BASE_URL:-}
+      KEV_9B_BASE_URL: ${DOCKER_KEV_9B_BASE_URL:-}
+      KEV_27B_BASE_URL: ${DOCKER_KEV_27B_BASE_URL:-}
+      KEV_API_KEY: ${KEV_API_KEY:-}
     ports:
       - "${APP_PORT:-3000}:3000"
     volumes:

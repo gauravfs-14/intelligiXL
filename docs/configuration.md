@@ -15,6 +15,10 @@ Configuration comes from environment variables (`.env` locally) and, for provide
 | `LAYA_API_KEY` | no | — | Only if laya-serve was started with `LAYA_API_KEY`. Can be set on the Settings page. |
 | `PORT` | no | `3000` | Web server port for `make dev` / `make start`. |
 | `DOCKER_LAYA_BASE_URL` | no | — | Docker only: the Laya URL as seen from the containers. See [deployment.md](deployment.md#container-settings). |
+| `KEV_0_8B_BASE_URL`, `KEV_4B_BASE_URL`, `KEV_9B_BASE_URL`, `KEV_27B_BASE_URL` | no | — | One kev.serve per Kev size, e.g. `http://localhost:8009`. Can be set on the Settings page. |
+| `KEV_API_KEY` | no | — | Only if the Kev servers were started with `KEV_API_KEY`. Shared by every size. |
+| `DOCKER_KEV_0_8B_BASE_URL` … `DOCKER_KEV_27B_BASE_URL` | no | — | Docker only: Kev URLs as seen from the containers, e.g. `http://host.docker.internal:8009`. |
+| `HF_TOKEN` | no | — | Hugging Face token for adding System One models from the Hub: raises the anonymous rate limit and allows gated or private repos. See [models.md](models.md#hugging-face-models). |
 
 \* You need at least one provider (Jev or Laya) configured to generate Smart Columns. The app starts and runs without either.
 
@@ -27,6 +31,8 @@ Open **Settings** in the sidebar (`/w/<workspaceId>/settings`). It manages:
 - TypeSafe API key
 - Laya server URL
 - Laya API key
+- Kev server URLs and API key
+- System One models added from Hugging Face, each with its server URL (see [models.md](models.md#hugging-face-models)). These are stored in the `HubModel` table; their API keys are encrypted the same way.
 
 Rules:
 

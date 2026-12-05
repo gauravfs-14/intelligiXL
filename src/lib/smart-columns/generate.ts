@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { JobStatus, JobType, PredictionStatus } from "@/generated/prisma/client";
 import { asyncPool } from "@/lib/utils/async-pool";
 import { PREDICTION_ERROR_LABEL } from "@/lib/prediction-error-labels";
-import { isLowConfidence, resolveSettings } from "@/lib/decision-models/catalog";
+import { isLowConfidence, modelDisplayName, resolveSettings } from "@/lib/decision-models/catalog";
 import { JobLogger } from "./job-log";
 import { logActivity, plural } from "@/lib/activity/log";
 import { decisionResultToPredictionData, runSmartColumnOnRow } from "./run";
@@ -10,14 +10,16 @@ import { decisionResultToPredictionData, runSmartColumnOnRow } from "./run";
 const CANCEL_CHECK_EVERY = 20;
 const CHECKPOINT_EVERY = 25;
 
-/** Executes a queued Smart Column generation or retry job row-by-row with
- * bounded concurrency, fault isolation per row (NFR-004), and cooperative
- * cancellation (FR-018). Shared by the BullMQ worker; also callable inline
+/** Executes a queued Smart Column generation, retry or comparison job
+ * row-by-row with bounded concurrency, fault isolation per row (NFR-004),
+ * and cooperative cancellation (FR-018). A comparison job runs the same
+ * version with the comparison run's model and writes ComparisonPrediction
+ * instead of Prediction. Shared by the BullMQ worker; also callable inline
  * for local/dev use when no worker process is running. */
 export async function runGenerationJob(jobId: string): Promise<void> {
   const job = await prisma.job.findUniqueOrThrow({
     where: { id: jobId },
-    include: { smartColumnVersion: { include: { smartColumn: true } }, workspace: { include: { owner: true } } },
+    include: { smartColumnVersion: { include: { smartColumn: true } }, workspace: { include: { owner: true } }, comparisonRun: true },
   });
 
   const log = new JobLogger();
@@ -38,10 +40,19 @@ export async function runGenerationJob(jobId: string): Promise<void> {
 
   const version = job.smartColumnVersion;
   const settings = resolveSettings(version.settings);
+  const comparison = job.jobType === JobType.SMART_COLUMN_COMPARISON ? job.comparisonRun : null;
+  if (job.jobType === JobType.SMART_COLUMN_COMPARISON && !comparison) {
+    log.add("error", "Comparison job is missing its comparison run.");
+    await prisma.job.update({ where: { id: jobId }, data: { status: JobStatus.FAILED, finishedAt: new Date(), logs: log.toJson() } });
+    return;
+  }
+  const modelProvider = comparison?.modelProvider ?? version.modelProvider;
+  const modelIdentifier = comparison?.modelIdentifier ?? version.modelIdentifier;
   log.add("info", `Run started by ${job.workspace.owner.email}`);
+  if (comparison) log.add("info", `Comparison run: answering v${version.versionNumber} with ${modelDisplayName(modelProvider, modelIdentifier)}`);
   log.add(
     "info",
-    `Model: ${version.modelIdentifier} (${version.modelProvider}) · threshold ${Math.round(settings.confidenceThreshold * 100)}%${settings.lowConfidenceAction === "none" ? " (flagging off)" : ""} · concurrency ${settings.concurrency} · timeout ${Math.round(settings.timeoutMs / 1000)}s · ${settings.maxRetries} retr${settings.maxRetries === 1 ? "y" : "ies"}`,
+    `Model: ${modelIdentifier} (${modelProvider}) · threshold ${Math.round(settings.confidenceThreshold * 100)}%${settings.lowConfidenceAction === "none" ? " (flagging off)" : ""} · concurrency ${settings.concurrency} · timeout ${Math.round(settings.timeoutMs / 1000)}s · ${settings.maxRetries} retr${settings.maxRetries === 1 ? "y" : "ies"}`,
   );
   await prisma.job.update({ where: { id: jobId }, data: { status: JobStatus.RUNNING, logs: log.toJson() } });
 
@@ -55,6 +66,26 @@ export async function runGenerationJob(jobId: string): Promise<void> {
           orderBy: { rowIndex: "asc" },
         })
       : await prisma.datasetRow.findMany({ where: { datasetId: job.datasetId }, orderBy: { rowIndex: "asc" } });
+
+  // Rows a previous attempt of this run already answered are skipped, so a
+  // cancelled or partly failed run resumes instead of paying twice.
+  const alreadyDone = new Set(
+    comparison
+      ? (
+          await prisma.comparisonPrediction.findMany({
+            where: { comparisonRunId: comparison.id, status: PredictionStatus.SUCCESS },
+            select: { datasetRowId: true },
+          })
+        ).map((p) => p.datasetRowId)
+      : job.jobType === JobType.SMART_COLUMN_GENERATION
+        ? (
+            await prisma.prediction.findMany({
+              where: { smartColumnVersionId: version.id, status: PredictionStatus.SUCCESS },
+              select: { datasetRowId: true },
+            })
+          ).map((p) => p.datasetRowId)
+        : [],
+  );
 
   log.add("info", `Processing ${rows.length.toLocaleString()} row(s) with concurrency ${settings.concurrency}`);
 
@@ -88,15 +119,10 @@ export async function runGenerationJob(jobId: string): Promise<void> {
   async function processRow(row: (typeof rows)[number]) {
     if (cancelled) return;
 
-    if (job.jobType === JobType.SMART_COLUMN_GENERATION) {
-      const existing = await prisma.prediction.findUnique({
-        where: { datasetRowId_smartColumnVersionId: { datasetRowId: row.id, smartColumnVersionId: version.id } },
-      });
-      if (existing?.status === PredictionStatus.SUCCESS) {
-        completed += 1;
-        await flushProgress();
-        return;
-      }
+    if (alreadyDone.has(row.id)) {
+      completed += 1;
+      await flushProgress();
+      return;
     }
 
     const result = await runSmartColumnOnRow({
@@ -106,17 +132,28 @@ export async function runGenerationJob(jobId: string): Promise<void> {
       labels: version.labels,
       sourceColumns: version.sourceColumns,
       row: row.data as Record<string, unknown>,
-      modelProvider: version.modelProvider,
-      modelIdentifier: version.modelIdentifier,
+      modelProvider,
+      modelIdentifier,
       settings,
     });
     const data = decisionResultToPredictionData(result);
 
-    await prisma.prediction.upsert({
-      where: { datasetRowId_smartColumnVersionId: { datasetRowId: row.id, smartColumnVersionId: version.id } },
-      create: { datasetRowId: row.id, smartColumnVersionId: version.id, jobId, ...data },
-      update: { jobId, ...data },
-    });
+    if (comparison) {
+      // ComparisonPrediction has no legend column; the version's levels are the legend.
+      const { legend, ...rest } = data;
+      void legend;
+      await prisma.comparisonPrediction.upsert({
+        where: { comparisonRunId_datasetRowId: { comparisonRunId: comparison.id, datasetRowId: row.id } },
+        create: { comparisonRunId: comparison.id, datasetRowId: row.id, ...rest },
+        update: rest,
+      });
+    } else {
+      await prisma.prediction.upsert({
+        where: { datasetRowId_smartColumnVersionId: { datasetRowId: row.id, smartColumnVersionId: version.id } },
+        create: { datasetRowId: row.id, smartColumnVersionId: version.id, jobId, ...data },
+        update: { jobId, ...data },
+      });
+    }
 
     if (data.status === PredictionStatus.FAILED) {
       failed += 1;
@@ -178,7 +215,9 @@ export async function runGenerationJob(jobId: string): Promise<void> {
       workspaceId: job.workspaceId,
       category: "generation",
       action: "generation.completed",
-      summary: `Finished ${job.jobType === JobType.SMART_COLUMN_RETRY ? "retrying" : "generating"} “${version.smartColumn.name}” — ${plural(completed, "row")} ok, ${failed.toLocaleString()} flagged/failed`,
+      summary: comparison
+        ? `Finished comparing “${version.smartColumn.name}” with ${modelDisplayName(modelProvider, modelIdentifier)} — ${plural(completed, "row")} ok, ${failed.toLocaleString()} failed`
+        : `Finished ${job.jobType === JobType.SMART_COLUMN_RETRY ? "retrying" : "generating"} “${version.smartColumn.name}” — ${plural(completed, "row")} ok, ${failed.toLocaleString()} flagged/failed`,
       dataset: dataset ? { id: dataset.id, name: dataset.filename } : null,
       metadata: { jobId, completed, failed },
     });

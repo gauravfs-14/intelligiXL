@@ -17,7 +17,7 @@ export const ratingLabelsSchema = z
   .min(2, "At least two levels are required.")
   .max(10, "At most 10 levels are supported.");
 
-export const modelProviderSchema = z.enum(["typesafe", "laya"]);
+export const modelProviderSchema = z.enum(["typesafe", "laya", "kev", "huggingface"]);
 
 /** Mirrors `SmartColumnSettings` (catalog.ts). Every field is optional —
  * missing ones fall back to DEFAULT_SMART_COLUMN_SETTINGS via resolveSettings. */

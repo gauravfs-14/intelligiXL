@@ -40,8 +40,9 @@ export interface SystemOneProviderConfig {
   /** Human name used in error messages, e.g. "Jev", "Laya". */
   label: string;
   defaultModel: string;
-  /** Async so credentials can come from the Settings store at call time. */
-  getClient: () => Promise<TypeSafeClient>;
+  /** Async so credentials can come from the Settings store at call time.
+   * Receives the catalog model id, for providers with one server per model. */
+  getClient: (model: string) => Promise<TypeSafeClient>;
   /** Maps a catalog model id onto the `model` field the server expects. */
   resolveModel?: (model: string) => string;
   /** Recompute confidence from the probability distribution instead of
@@ -121,7 +122,7 @@ export function createSystemOneModel(config: SystemOneProviderConfig): DecisionM
   }
 
   async function ask(model: string, input: Record<string, string>, question: unknown, options?: DecisionOptions) {
-    const client = await config.getClient();
+    const client = await config.getClient(model);
     return client.systemOne(
       {
         state: input,

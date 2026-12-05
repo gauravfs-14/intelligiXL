@@ -64,6 +64,7 @@ export const GET = withErrorHandling(async (req: Request, { params }: Params) =>
       datasetId: sc.datasetId,
       name: sc.name,
       type: sc.type,
+      referenceColumn: sc.referenceColumn,
       createdAt: sc.createdAt,
       updatedAt: sc.updatedAt,
       activeVersion: sc.versions.find((v) => v.id === sc.activeVersionId) ?? null,

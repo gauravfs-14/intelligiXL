@@ -92,7 +92,7 @@ function JobProgressBanner({
   const qc = useQueryClient();
   const job = data?.job ?? summary;
   const datasetId = job.datasetId ?? "";
-  const name = `${summary.smartColumn?.name ?? "Smart Column"}${job.jobType === "SMART_COLUMN_RETRY" ? " (retry)" : ""}`;
+  const name = job.label ?? summary.label ?? `${summary.smartColumn?.name ?? "Smart Column"}${job.jobType === "SMART_COLUMN_RETRY" ? " (retry)" : ""}`;
   const lastCompletedRef = React.useRef(-1);
   const prevStatusRef = React.useRef(job.status);
 
@@ -108,6 +108,11 @@ function JobProgressBanner({
     if (wasActive && !isJobActive(job.status)) {
       qc.invalidateQueries({ queryKey: ["workbench", datasetId] });
       qc.invalidateQueries({ queryKey: ["jobs"] });
+      // Comparison / embedding / experiment runs feed the Evaluate and Review pages.
+      qc.invalidateQueries({ queryKey: ["comparisons"] });
+      qc.invalidateQueries({ queryKey: ["evaluation"] });
+      qc.invalidateQueries({ queryKey: ["embeddings", datasetId] });
+      qc.invalidateQueries({ queryKey: ["experiments"] });
       if (job.status === "COMPLETED") {
         toast.success(`"${name}" finished — ${job.completedItems.toLocaleString()} generated, ${job.failedItems} failed.`);
       } else if (job.status === "CANCELLED") {

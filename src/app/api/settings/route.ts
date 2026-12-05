@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isEnvManaged, listSettingStates, setSetting } from "@/lib/settings";
-import { SETTING_KEYS, type SettingKey } from "@/lib/settings/definitions";
+import { SETTING_DEFINITIONS, SETTING_KEYS, type SettingKey } from "@/lib/settings/definitions";
 import { ApiError, withErrorHandling } from "@/lib/api/respond";
 
 // App-wide settings (API keys, provider URLs). Secret values are write-only:
@@ -21,7 +21,7 @@ export const PUT = withErrorHandling(async (req: Request) => {
   if (isEnvManaged(key)) {
     throw new ApiError(409, `${key} is set as an environment variable, which takes precedence. Change it there instead.`);
   }
-  if (key === "LAYA_BASE_URL" && value?.trim()) {
+  if (SETTING_DEFINITIONS.find((d) => d.key === key)?.url && value?.trim()) {
     let url: URL;
     try {
       url = new URL(value.trim());

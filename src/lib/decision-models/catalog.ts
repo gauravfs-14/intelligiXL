@@ -3,7 +3,58 @@
  * decision models all read the same definitions, so a model or a default
  * can't drift between what the UI offers and what the worker runs. */
 
-export type ModelProviderId = "typesafe" | "laya";
+export type ModelProviderId = "typesafe" | "laya" | "kev" | "huggingface";
+
+export const MODEL_PROVIDER_IDS: ModelProviderId[] = ["typesafe", "laya", "kev", "huggingface"];
+
+/** Provider for System One models added from the Hugging Face Hub. Their
+ * `modelIdentifier` is the Hub repo id, e.g. "2nugu/laya-ko". */
+export const HUB_PROVIDER: "huggingface" = "huggingface";
+
+/** The Hub tag a repo must carry to be added. It's how System One models
+ * (Laya, d1, drex, …) are marked on huggingface.co, and the only gate:
+ * anything without it is refused, however it's named. */
+export const SYSTEM_ONE_TAG = "system-one";
+
+/** How a Hub model is served. "laya": the configured laya-serve loads the
+ * repo by id. "endpoint": a server of its own that speaks POST /v1/systemone
+ * (e.g. `kev.serve --run <repo>`), at a URL saved with the model. */
+export type HubRuntime = "laya" | "endpoint";
+
+/** A Hub model as the browser sees it (GET /api/hub-models). Never carries
+ * the API key, only whether one is saved. */
+export interface HubModelDto {
+  id: string;
+  repoId: string;
+  runtime: HubRuntime;
+  baseUrl: string | null;
+  hasApiKey: boolean;
+  family: string | null;
+  pipelineTag: string | null;
+  tags: string[];
+  createdAt: string;
+}
+
+/** A search hit from the Hub, already filtered to `system-one`. */
+export interface HubSearchResult {
+  repoId: string;
+  family: string | null;
+  runtime: HubRuntime;
+  pipelineTag: string | null;
+  libraryName: string | null;
+  tags: string[];
+  downloads: number;
+  likes: number;
+  lastModified: string | null;
+  gated: boolean;
+  /** Already added to this IntelligiXL. */
+  added: boolean;
+}
+
+/** "2nugu/laya-ko" -> "laya-ko". */
+export function hubModelShortName(repoId: string): string {
+  return repoId.split("/").pop() || repoId;
+}
 
 export interface ModelOption {
   /** Sent as `SmartColumnVersion.modelIdentifier`. */
@@ -106,6 +157,63 @@ export const LAYA_MODELS: (Omit<ModelOption, "available" | "unavailableReason"> 
   },
 ];
 
+/** Kev checkpoints (github.com/jaredpalmer/kev). One `kev.serve` process
+ * holds one checkpoint and ignores the request's `model` field, so each size
+ * has its own server URL; comparing sizes means running several servers.
+ * `settingKey` is that URL's setting / environment variable. */
+export const KEV_MODELS: (Omit<ModelOption, "available" | "unavailableReason"> & {
+  settingKey: "KEV_0_8B_BASE_URL" | "KEV_4B_BASE_URL" | "KEV_9B_BASE_URL" | "KEV_27B_BASE_URL";
+  /** What the server's /v1/models reports as `run` for this checkpoint. */
+  run: string;
+  defaultPort: number;
+})[] = [
+  {
+    id: "kev-0.8b",
+    provider: "kev",
+    name: "Kev",
+    variant: "0.8B",
+    settingKey: "KEV_0_8B_BASE_URL",
+    run: "jaredpalmer/kev-0.8b",
+    defaultPort: 8009,
+    description: "Qwen3.5-0.8B with a Kev pointer head. Runs on any Apple Silicon Mac. The fastest and least accurate Kev.",
+    tags: ["Open weights", "Laptop"],
+    recommended: true,
+  },
+  {
+    id: "kev-4b",
+    provider: "kev",
+    name: "Kev",
+    variant: "4B",
+    settingKey: "KEV_4B_BASE_URL",
+    run: "jaredpalmer/kev-4b",
+    defaultPort: 8010,
+    description: "Qwen3.5-4B base. Within four points of Jev on unseen sources. Needs a 32 GB Mac or an L40S/H100.",
+    tags: ["Open weights", "Balanced"],
+  },
+  {
+    id: "kev-9b",
+    provider: "kev",
+    name: "Kev",
+    variant: "9B",
+    settingKey: "KEV_9B_BASE_URL",
+    run: "jaredpalmer/kev-9b",
+    defaultPort: 8011,
+    description: "Qwen3.5-9B base. Slightly ahead of 4B on unseen sources, same hardware class.",
+    tags: ["Open weights"],
+  },
+  {
+    id: "kev-27b",
+    provider: "kev",
+    name: "Kev",
+    variant: "27B",
+    settingKey: "KEV_27B_BASE_URL",
+    run: "jaredpalmer/kev-27b",
+    defaultPort: 8012,
+    description: "Qwen3.8-27B post-trained base. The most accurate Kev, close to Jev. Needs an 80 GB GPU.",
+    tags: ["Open weights", "Most accurate"],
+  },
+];
+
 export type LowConfidenceAction = "flag" | "none";
 
 /** Per-version run settings, persisted on `SmartColumnVersion.settings`.
@@ -151,7 +259,23 @@ export function isLowConfidence(confidence: number | null | undefined, settings:
   return confidence !== null && confidence !== undefined && confidence < settings.confidenceThreshold;
 }
 
-export function modelDisplayName(_provider: string, identifier: string): string {
-  const known = [...JEV_MODELS, ...LAYA_MODELS].find((m) => m.id === identifier);
+const ALL_MODELS = [...JEV_MODELS, ...LAYA_MODELS, ...KEV_MODELS];
+
+export function modelDisplayName(provider: string, identifier: string): string {
+  // Hub repo ids are already readable and unique; keep the owner so two
+  // forks of the same model can be told apart.
+  if (provider === HUB_PROVIDER) return identifier;
+  const known = ALL_MODELS.find((m) => m.id === identifier);
   return known ? `${known.name} ${known.variant}` : identifier;
+}
+
+/** Stable key for a (provider, model) pair, e.g. "kev:kev-0.8b". */
+export function modelKey(provider: string, identifier: string): string {
+  return `${provider}:${identifier}`;
+}
+
+/** Built-in catalog models only. Hub models live in the database; use
+ * `isUsableModel` (decision-models/hub.ts) on the server to include them. */
+export function isKnownModel(provider: string, identifier: string): boolean {
+  return ALL_MODELS.some((m) => m.provider === provider && m.id === identifier);
 }

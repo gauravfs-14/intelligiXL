@@ -72,6 +72,12 @@ enum JobType {
   SMART_COLUMN_GENERATION
   SMART_COLUMN_RETRY
   EXPORT
+  // Same version, another model, written to ComparisonPrediction.
+  SMART_COLUMN_COMPARISON
+  // Sentence embeddings of each row's source text, for diversity-aware review.
+  EMBEDDINGS
+  // Simulated review against a reference column (Evaluation Lab).
+  EXPERIMENT
 }
 
 enum JobStatus {
@@ -134,6 +140,7 @@ model Workspace {
   datasets     Dataset[]
   smartColumns SmartColumn[]
   jobs         Job[]
+  experiments  Experiment[]
   templates    Template[]
   studyEvents  StudyEvent[]
   exports      ExportRecord[]
@@ -160,6 +167,7 @@ model Dataset {
   exports      ExportRecord[]
   jobs         Job[]
   changeLogs   DatasetChangeLog[]
+  embeddings   RowEmbedding[]
 
   @@index([workspaceId])
 }
@@ -201,7 +209,9 @@ model DatasetRow {
   rowIndex  Int
   data      Json
 
-  predictions Prediction[]
+  predictions           Prediction[]
+  comparisonPredictions ComparisonPrediction[]
+  embeddings            RowEmbedding[]
 
   @@unique([datasetId, rowIndex])
   @@index([datasetId])
@@ -216,11 +226,21 @@ model SmartColumn {
   name            String
   type            SmartColumnType
   activeVersionId String?
+  // A dataset column holding known-correct answers (gold labels). Enables
+  // accuracy/calibration metrics and simulated review in the Evaluation Lab.
+  // It is never shown to the model.
+  referenceColumn  String?
+  // Raw reference value -> option name, for values that don't match an
+  // option exactly (e.g. "1" -> "positive"). Unmapped values are compared
+  // case-insensitively against the options.
+  referenceMapping Json?
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
-  versions SmartColumnVersion[] @relation("SmartColumnVersions")
-  jobs     Job[]
+  versions    SmartColumnVersion[] @relation("SmartColumnVersions")
+  jobs        Job[]
+  reviewPlans ReviewPlan[]
+  experiments Experiment[]
 
   @@unique([datasetId, name])
   @@index([workspaceId])
@@ -248,8 +268,9 @@ model SmartColumnVersion {
   settings        Json?
   createdAt       DateTime @default(now())
 
-  predictions Prediction[]
-  jobs        Job[]
+  predictions    Prediction[]
+  jobs           Job[]
+  comparisonRuns ComparisonRun[]
 
   @@unique([smartColumnId, versionNumber])
   @@index([smartColumnId])
@@ -320,6 +341,15 @@ model Job {
   smartColumn          SmartColumn?        @relation(fields: [smartColumnId], references: [id], onDelete: Cascade)
   smartColumnVersionId String?
   smartColumnVersion   SmartColumnVersion? @relation(fields: [smartColumnVersionId], references: [id], onDelete: Cascade)
+  // Human-readable name for runs that aren't a plain generation, e.g.
+  // "Compare with Kev-0.8B". Shown in the Jobs panel and progress banners.
+  label                String?
+  comparisonRunId      String?
+  comparisonRun        ComparisonRun? @relation(fields: [comparisonRunId], references: [id], onDelete: Cascade)
+  experimentId         String?
+  experiment           Experiment?    @relation(fields: [experimentId], references: [id], onDelete: Cascade)
+  // Job-type-specific parameters, e.g. { encoder, sourceColumns } for EMBEDDINGS.
+  payload              Json?
   errorLog             Json?
   // Ring-buffered, timestamped run log for the Logs view — [{ ts, level, message }],
   // capped in-process to the most recent entries (see runGenerationJob).
@@ -402,4 +432,125 @@ model AppSetting {
   value     String
   encrypted Boolean  @default(false)
   updatedAt DateTime @updatedAt
+}
+
+// A System One model added from the Hugging Face Hub. Only repos tagged
+// `system-one` on the Hub can be added (src/lib/huggingface/models.ts).
+// Smart Column versions refer to one as modelProvider "huggingface" and
+// modelIdentifier = repoId. Laya-family repos run on the configured
+// laya-serve; every other repo needs its own /v1/systemone server (baseUrl).
+model HubModel {
+  id          String   @id @default(cuid())
+  repoId      String   @unique
+  // "laya" (served by LAYA_BASE_URL) or "endpoint" (served at baseUrl).
+  runtime     String
+  baseUrl     String?
+  // AES-256-GCM encrypted, like AppSetting secrets.
+  apiKey      String?
+  family      String?
+  pipelineTag String?
+  tags        String[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// Another model answering the same Smart Column version on the same rows —
+// the second annotator that model-disagreement review strategies need. Kept
+// out of Prediction so the grid, review and export keep one primary answer
+// per row. One run per (version, model).
+model ComparisonRun {
+  id                   String             @id @default(cuid())
+  smartColumnVersionId String
+  smartColumnVersion   SmartColumnVersion @relation(fields: [smartColumnVersionId], references: [id], onDelete: Cascade)
+  modelProvider        String
+  modelIdentifier      String
+  createdAt            DateTime           @default(now())
+
+  predictions ComparisonPrediction[]
+  jobs        Job[]
+
+  @@unique([smartColumnVersionId, modelProvider, modelIdentifier])
+}
+
+model ComparisonPrediction {
+  id              String                 @id @default(cuid())
+  comparisonRunId String
+  comparisonRun   ComparisonRun          @relation(fields: [comparisonRunId], references: [id], onDelete: Cascade)
+  datasetRowId    String
+  datasetRow      DatasetRow             @relation(fields: [datasetRowId], references: [id], onDelete: Cascade)
+  status          PredictionStatus       @default(PENDING)
+  errorReason     PredictionErrorReason?
+  predictedLabel  String?
+  confidence      Float?
+  probabilities   Json?
+  score           Float?
+  modelVersion    String?
+  updatedAt       DateTime               @updatedAt
+
+  @@unique([comparisonRunId, datasetRowId])
+  @@index([comparisonRunId, status])
+}
+
+// A fixed sentence embedding of one row's source text. `key` identifies the
+// encoder and the source columns (see src/lib/embeddings), so changing
+// either computes fresh vectors instead of mixing spaces.
+model RowEmbedding {
+  id           String     @id @default(cuid())
+  datasetId    String
+  dataset      Dataset    @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+  datasetRowId String
+  datasetRow   DatasetRow @relation(fields: [datasetRowId], references: [id], onDelete: Cascade)
+  key          String
+  // Float32 little-endian, unit norm.
+  vector       Bytes
+  createdAt    DateTime   @default(now())
+
+  @@unique([datasetRowId, key])
+  @@index([datasetId, key])
+}
+
+// A frozen, ordered review queue produced by a review strategy under a
+// budget. Freezing it keeps the order stable while people work through it,
+// and records exactly which strategy, parameters and models chose each row.
+model ReviewPlan {
+  id                   String      @id @default(cuid())
+  smartColumnId        String
+  smartColumn          SmartColumn @relation(fields: [smartColumnId], references: [id], onDelete: Cascade)
+  smartColumnVersionId String
+  strategy             String
+  // Strategy parameters as used (after defaults and budget adaptation).
+  params               Json
+  budget               Int
+  seed                 Int         @default(0)
+  // Comparison runs whose predictions informed the selection.
+  peerRunIds           String[]    @default([])
+  embeddingKey         String?
+  // [{ predictionId, rowIndex, rank, score, risk, priority, reasons }]
+  items                Json
+  createdAt            DateTime    @default(now())
+
+  @@index([smartColumnId, createdAt])
+}
+
+// A saved Evaluation Lab run: the configuration and its full results, so a
+// study can be re-read, compared and exported later.
+model Experiment {
+  id                   String      @id @default(cuid())
+  workspaceId          String
+  workspace            Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  smartColumnId        String
+  smartColumn          SmartColumn @relation(fields: [smartColumnId], references: [id], onDelete: Cascade)
+  smartColumnVersionId String
+  name                 String
+  status               JobStatus   @default(QUEUED)
+  config               Json
+  results              Json?
+  error                String?
+  createdAt            DateTime    @default(now())
+  finishedAt           DateTime?
+
+  jobs Job[]
+
+  @@index([workspaceId, createdAt])
+  @@index([smartColumnId])
 }

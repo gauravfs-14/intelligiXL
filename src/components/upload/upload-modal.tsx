@@ -3,7 +3,8 @@
 import * as React from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
-import { UploadCloud, FileSpreadsheet, AlertTriangle, Check } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { UploadCloud, FileSpreadsheet, AlertTriangle, Check, Sparkles } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -11,7 +12,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { InlineSpinner } from "@/components/ui/states";
 import { useConfirmDataset, useUploadDataset, type UploadPreview } from "@/hooks/use-datasets";
 import { useDatasetContext } from "@/components/workspace/dataset-context";
+import { useModels } from "@/hooks/use-models";
+import { apiPost } from "@/lib/api-client";
+import { DEFAULT_MODEL_IDENTIFIER, DEFAULT_MODEL_PROVIDER } from "@/lib/decision-models/catalog";
 import { cn } from "@/lib/utils";
+import { HubImportPanel, type HubPreview } from "./hf-import-panel";
+
+const isHub = (p: UploadPreview | null): p is HubPreview => Boolean(p && "huggingface" in p);
 
 export function UploadModal({ workspaceId, open, onOpenChange }: { workspaceId: string; open: boolean; onOpenChange: (o: boolean) => void }) {
   const upload = useUploadDataset();
@@ -21,6 +28,11 @@ export function UploadModal({ workspaceId, open, onOpenChange }: { workspaceId: 
   const [sourceOverrides, setSourceOverrides] = React.useState<Record<string, boolean>>({});
   const [dragActive, setDragActive] = React.useState(false);
   const inputRef = React.useRef<HTMLInputElement>(null);
+  const [source, setSource] = React.useState<"file" | "hub">("file");
+  const [createColumn, setCreateColumn] = React.useState(true);
+  const [presetModel, setPresetModel] = React.useState(`${DEFAULT_MODEL_PROVIDER}:${DEFAULT_MODEL_IDENTIFIER}`);
+  const { data: models } = useModels();
+  const qc = useQueryClient();
 
   function reset() {
     setPreview(null);
@@ -54,6 +66,36 @@ export function UploadModal({ workspaceId, open, onOpenChange }: { workspaceId: 
     }
   }
 
+  function handleHubPreview(result: HubPreview) {
+    setPreview(result);
+    // The reference label and the row index stay hidden from the model.
+    const hidden = new Set(result.huggingface.nonSourceColumns);
+    setSourceOverrides(Object.fromEntries(result.columns.map((c) => [c.name, !hidden.has(c.name)])));
+    setCreateColumn(Boolean(result.huggingface.preset));
+  }
+
+  async function createPresetColumn(datasetId: string, hub: HubPreview["huggingface"]) {
+    const sc = hub.preset!.smartColumn;
+    const [modelProvider, modelIdentifier] = presetModel.split(":");
+    const sourceColumns = preview!.columns.filter((c) => sourceOverrides[c.name] ?? true).map((c) => c.name);
+    await apiPost("/api/smart-columns", {
+      workspaceId,
+      datasetId,
+      referenceColumn: hub.referenceColumn ?? undefined,
+      config: {
+        name: sc.name,
+        type: Object.keys(sc.options).length === 2 && "yes" in sc.options ? "BINARY" : "CATEGORICAL",
+        question: sc.question,
+        instructions: sc.instructions,
+        labels: sc.options,
+        sourceColumns,
+        modelProvider,
+        modelIdentifier,
+      },
+    });
+    qc.invalidateQueries({ queryKey: ["workbench", datasetId], exact: false });
+  }
+
   async function handleConfirm() {
     if (!preview) return;
     try {
@@ -67,6 +109,14 @@ export function UploadModal({ workspaceId, open, onOpenChange }: { workspaceId: 
       });
       const source = preview.sheets && preview.sheets.length > 1 ? `"${preview.filename}" (${preview.sheet})` : `"${preview.filename}"`;
       toast.success(`${source} imported — ${preview.rowCount.toLocaleString()} rows.`);
+      if (isHub(preview) && preview.huggingface.preset && createColumn) {
+        try {
+          await createPresetColumn(dataset.id, preview.huggingface);
+          toast.success(`Created “${preview.huggingface.preset.smartColumn.name}” with reference labels. Generate it from the Data tab.`);
+        } catch (err) {
+          toast.error(err instanceof Error ? `Dataset imported, but the Smart Column wasn't created: ${err.message}` : "Couldn't create the Smart Column.");
+        }
+      }
       setDatasetId(dataset.id);
       onOpenChange(false);
       reset();
@@ -82,14 +132,39 @@ export function UploadModal({ workspaceId, open, onOpenChange }: { workspaceId: 
         onOpenChange(o);
         if (!o) reset();
       }}
-      title={preview ? "Confirm import" : "Upload a dataset"}
-      description={preview ? undefined : "CSV, XLSX, JSON, or JSONL — up to 10,000 rows and 100 columns."}
+      title={preview ? "Confirm import" : source === "hub" ? "Import from Hugging Face" : "Upload a dataset"}
+      description={
+        preview ? undefined : source === "hub" ? "A labeled public dataset, sampled reproducibly." : "CSV, XLSX, JSON, or JSONL — up to 10,000 rows and 100 columns."
+      }
       size="lg"
       preventClose={upload.isPending || confirm.isPending}
     >
       <AnimatePresence mode="wait">
         {!preview ? (
-          <motion.div key="drop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div key="drop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col gap-4">
+            <div className="flex gap-1 border-b border-border">
+              {(
+                [
+                  { v: "file", label: "From a file" },
+                  { v: "hub", label: "From Hugging Face" },
+                ] as const
+              ).map((t) => (
+                <button
+                  key={t.v}
+                  type="button"
+                  onClick={() => setSource(t.v)}
+                  className={cn(
+                    "-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors",
+                    source === t.v ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            {source === "hub" ? (
+              <HubImportPanel workspaceId={workspaceId} onPreview={handleHubPreview} />
+            ) : (
             <div
               className={cn(
                 "flex flex-col items-center justify-center gap-3 border-2 border-dashed px-6 py-16 text-center transition-colors",
@@ -133,6 +208,7 @@ export function UploadModal({ workspaceId, open, onOpenChange }: { workspaceId: 
                 </>
               )}
             </div>
+            )}
           </motion.div>
         ) : (
           <motion.div key="preview" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex flex-col gap-4">
@@ -165,6 +241,50 @@ export function UploadModal({ workspaceId, open, onOpenChange }: { workspaceId: 
                 <span className="text-xs text-muted-foreground">
                   {preview.sheets.length} sheets in this workbook
                 </span>
+              </div>
+            )}
+
+            {isHub(preview) && (
+              <div className="flex flex-col gap-2 rounded-md border border-border px-3 py-2 text-xs">
+                <p className="text-muted-foreground">
+                  <span className="font-mono text-foreground">{preview.huggingface.dataset}</span> · {preview.huggingface.config}/{preview.huggingface.split} ·{" "}
+                  {preview.huggingface.kept.toLocaleString()} of {preview.huggingface.sourceRows.toLocaleString()} rows
+                </p>
+                {Object.keys(preview.huggingface.labelCounts).length > 0 && (
+                  <p className="text-muted-foreground">
+                    {Object.keys(preview.huggingface.labelCounts).length} labels:{" "}
+                    {Object.entries(preview.huggingface.labelCounts)
+                      .sort((a, b) => b[1] - a[1])
+                      .slice(0, 8)
+                      .map(([k, v]) => `${k} ${v}`)
+                      .join(" · ")}
+                    {Object.keys(preview.huggingface.labelCounts).length > 8 ? " …" : ""}
+                  </p>
+                )}
+                {preview.huggingface.preset && (
+                  <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2">
+                    <label className="flex cursor-pointer items-center gap-2">
+                      <Checkbox checked={createColumn} onCheckedChange={(v) => setCreateColumn(v === true)} />
+                      <Sparkles className="h-3.5 w-3.5 text-muted-foreground" />
+                      Create the “{preview.huggingface.preset.smartColumn.name}” Smart Column with “{preview.huggingface.referenceColumn}” as reference labels, using
+                    </label>
+                    <Select value={presetModel} onValueChange={setPresetModel} disabled={!createColumn}>
+                      <SelectTrigger className="h-7 w-44 text-xs">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {(models?.providers ?? []).flatMap((p) =>
+                          p.models.map((m) => (
+                            <SelectItem key={`${m.provider}:${m.id}`} value={`${m.provider}:${m.id}`} disabled={!m.available}>
+                              {m.name} {m.variant}
+                            </SelectItem>
+                          )),
+                        )}
+                      </SelectContent>
+                    </Select>
+                    <span className="text-muted-foreground">Nothing is generated until you run it.</span>
+                  </div>
+                )}
               </div>
             )}
 
@@ -223,7 +343,7 @@ export function UploadModal({ workspaceId, open, onOpenChange }: { workspaceId: 
 
             <div className="flex justify-end gap-2 pt-1">
               <Button variant="ghost" onClick={reset}>
-                Choose a different file
+                {isHub(preview) ? "Back" : "Choose a different file"}
               </Button>
               <Button onClick={handleConfirm} loading={confirm.isPending} disabled={upload.isPending}>
                 <Check className="h-4 w-4" /> Import {preview.rowCount.toLocaleString()} rows

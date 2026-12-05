@@ -5,6 +5,7 @@ import { use } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
+  Boxes,
   CheckCircle2,
   Cpu,
   Database,
@@ -16,8 +17,11 @@ import {
   Lock,
   Pencil,
   PlugZap,
+  Plus,
+  Server,
   ShieldAlert,
   Sparkles,
+  Store,
   Trash2,
   XCircle,
 } from "lucide-react";
@@ -38,6 +42,9 @@ import { useRenameDatasetDialog } from "@/components/workspace/rename-dataset-mo
 import { useDeleteDatasetWithConfirm } from "@/components/workspace/use-delete-dataset";
 import type { WorkspaceDto } from "@/types/api";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { HubModelDialog } from "@/components/models/hub-model-dialog";
+import { useHubModels, useHubModelStatus, useRemoveHubModel, useUpdateHubModel } from "@/hooks/use-hub-models";
+import type { HubModelDto } from "@/lib/decision-models/catalog";
 import { SETTING_DEFINITIONS, type ConnectionStatus, type SettingDefinition, type SettingState } from "@/lib/settings/definitions";
 
 const PROVIDERS: {
@@ -74,7 +81,31 @@ const PROVIDERS: {
     ),
     icon: Cpu,
   },
+  {
+    id: "kev",
+    name: "Kev",
+    description: (
+      <>
+        Open-weights decision models from 0.8B to 27B, served by <code className="font-mono text-xs">kev.serve</code>. Each size is its own
+        server, so compare sizes by running several. <code className="font-mono text-xs">make kev</code> starts Kev-0.8B on :8009. See the{" "}
+        <a href="https://github.com/jaredpalmer/kev" target="_blank" rel="noreferrer" className="text-primary underline-offset-4 hover:underline">
+          Kev repo
+        </a>
+        .
+      </>
+    ),
+    icon: Boxes,
+  },
 ];
+
+const PROVIDER_NAME: Record<ConnectionStatus["provider"], string> = { typesafe: "Jev", laya: "Laya", kev: "Kev" };
+
+/** A provider counts as configured when any of these is set. */
+const PRIMARY_KEYS: Record<ConnectionStatus["provider"], string[]> = {
+  typesafe: ["TYPESAFE_API_KEY"],
+  laya: ["LAYA_BASE_URL"],
+  kev: ["KEV_0_8B_BASE_URL", "KEV_4B_BASE_URL", "KEV_9B_BASE_URL", "KEV_27B_BASE_URL"],
+};
 
 export default function SettingsPage({ params }: PageProps<"/w/[workspaceId]/settings">) {
   const { workspaceId } = use(params);
@@ -106,6 +137,8 @@ export default function SettingsPage({ params }: PageProps<"/w/[workspaceId]/set
         {PROVIDERS.map((p) => (
           <ProviderSection key={p.id} provider={p} settings={data?.settings} loading={isLoading} />
         ))}
+
+        <HubModelsSection />
 
         <DangerZone workspaceId={workspaceId} />
       </div>
@@ -382,8 +415,7 @@ function ProviderSection({
   loading: boolean;
 }) {
   const fields = SETTING_DEFINITIONS.filter((d) => d.group === p.id);
-  const primaryKey = p.id === "typesafe" ? "TYPESAFE_API_KEY" : "LAYA_BASE_URL";
-  const configured = settings?.find((s) => s.key === primaryKey)?.source !== "unset" && Boolean(settings);
+  const configured = Boolean(settings) && PRIMARY_KEYS[p.id].some((key) => settings!.find((s) => s.key === key)?.source !== "unset");
   const status = useConnectionStatus(p.id, configured);
   const checking = status.isFetching;
 
@@ -409,6 +441,20 @@ function ProviderSection({
         </div>
       </div>
 
+      {configured && status.data?.models && status.data.models.length > 0 && (
+        <ul className="flex flex-col gap-1 rounded-xl border border-border bg-muted/30 p-2">
+          {status.data.models.map((m) => (
+            <li key={m.id} className="flex items-center gap-2 px-1.5 py-1 text-xs">
+              {m.ok ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-success" /> : <XCircle className="h-3.5 w-3.5 shrink-0 text-danger" />}
+              <span className="w-16 shrink-0 font-medium">{m.name}</span>
+              <span className="min-w-0 flex-1 truncate text-muted-foreground" title={m.message}>
+                {m.message}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
       {loading || !settings ? (
         <Skeleton className="h-20" />
       ) : (
@@ -422,10 +468,169 @@ function ProviderSection({
   );
 }
 
+function HubModelsSection() {
+  const { data, isLoading } = useHubModels();
+  const [open, setOpen] = React.useState(false);
+  const models = data?.models ?? [];
+
+  return (
+    <section id="hugging-face" className="flex scroll-mt-6 flex-col gap-5 rounded-2xl border border-border bg-card p-5 shadow-flat-sm">
+      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+            <Store className="h-4 w-4" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="font-display text-lg font-semibold">Hugging Face models</h2>
+            <p className="text-xs text-muted-foreground">
+              System One models from the Hub. Only repos tagged <code className="font-mono">system-one</code> can be added. Laya checkpoints run on
+              the laya-serve above; other models need a server of their own that speaks <code className="font-mono">/v1/systemone</code>.
+            </p>
+          </div>
+        </div>
+        <Button variant="outline" size="sm" className="shrink-0" onClick={() => setOpen(true)}>
+          <Plus className="h-3.5 w-3.5" /> Add from Hugging Face
+        </Button>
+      </div>
+
+      {isLoading ? (
+        <Skeleton className="h-16" />
+      ) : models.length === 0 ? (
+        <p className="text-sm text-muted-foreground">None added yet.</p>
+      ) : (
+        <ul className="divide-y divide-border rounded-xl border border-border">
+          {models.map((m) => (
+            <HubModelRow key={m.id} model={m} />
+          ))}
+        </ul>
+      )}
+      <HubModelDialog open={open} onOpenChange={setOpen} />
+    </section>
+  );
+}
+
+function HubModelRow({ model: m }: { model: HubModelDto }) {
+  const status = useHubModelStatus(m.id);
+  const update = useUpdateHubModel();
+  const remove = useRemoveHubModel();
+  const confirm = useConfirm();
+  const [editing, setEditing] = React.useState(false);
+  const [baseUrl, setBaseUrl] = React.useState(m.baseUrl ?? "");
+
+  async function handleRemove() {
+    const ok = await confirm({
+      title: `Remove ${m.repoId}?`,
+      description: "It disappears from the model picker. Predictions it already made keep its name.",
+      confirmLabel: "Remove",
+    });
+    if (!ok) return;
+    try {
+      await remove.mutateAsync(m.id);
+      toast.success(`${m.repoId} removed.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't remove the model.");
+    }
+  }
+
+  async function saveUrl(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      await update.mutateAsync({ id: m.id, baseUrl });
+      toast.success("Server URL saved.");
+      setEditing(false);
+      void status.refetch();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't save the URL.");
+    }
+  }
+
+  return (
+    <li className="flex flex-col gap-2 px-3 py-2.5">
+      <div className="flex items-center gap-3">
+        {m.runtime === "laya" ? <Cpu className="h-4 w-4 shrink-0 text-muted-foreground" /> : <Server className="h-4 w-4 shrink-0 text-muted-foreground" />}
+        <div className="min-w-0 flex-1">
+          <a
+            href={`https://huggingface.co/${m.repoId}`}
+            target="_blank"
+            rel="noreferrer"
+            className="block truncate font-mono text-sm font-medium underline-offset-4 hover:underline"
+          >
+            {m.repoId}
+          </a>
+          <p className="truncate text-xs text-muted-foreground" title={status.data?.message}>
+            {m.runtime === "laya" ? "laya-serve" : (m.baseUrl ?? "No server URL")}
+            {m.hasApiKey && " · API key saved"}
+            {status.data && ` · ${status.data.message}`}
+          </p>
+        </div>
+        {status.isFetching ? (
+          <Badge tone="muted">Checking…</Badge>
+        ) : status.data ? (
+          <Badge tone={status.data.ok ? "success" : "danger"} title={status.data.message}>
+            {status.data.ok ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />} {status.data.ok ? "Reachable" : "Unreachable"}
+          </Badge>
+        ) : null}
+        {m.runtime === "endpoint" && !editing && (
+          <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
+            <Pencil className="h-3.5 w-3.5" /> URL
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="text-muted-foreground hover:bg-danger-muted hover:text-danger"
+          onClick={handleRemove}
+          loading={remove.isPending}
+          aria-label={`Remove ${m.repoId}`}
+          title="Remove model"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+        </Button>
+      </div>
+      {editing && (
+        <form onSubmit={saveUrl} className="flex gap-2 pl-7">
+          <Input
+            value={baseUrl}
+            onChange={(e) => setBaseUrl(e.target.value)}
+            placeholder="http://localhost:8009"
+            className="font-mono text-xs"
+            spellCheck={false}
+            autoComplete="off"
+            aria-label={`Server URL for ${m.repoId}`}
+          />
+          <Button type="submit" size="sm" className="h-9" loading={update.isPending} disabled={!baseUrl.trim() || baseUrl.trim() === m.baseUrl}>
+            Save
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-9"
+            onClick={() => {
+              setEditing(false);
+              setBaseUrl(m.baseUrl ?? "");
+            }}
+          >
+            Cancel
+          </Button>
+        </form>
+      )}
+    </li>
+  );
+}
+
 function StatusPill({ status, loading, configured }: { status?: ConnectionStatus; loading: boolean; configured: boolean }) {
   if (!configured) return <Badge tone="muted">Not configured</Badge>;
   if (loading) return <Badge tone="muted">Checking…</Badge>;
   if (!status) return <Badge tone="muted">Not checked</Badge>;
+  if (status.models && status.models.length > 0) {
+    const up = status.models.filter((m) => m.ok).length;
+    return (
+      <Badge tone={up === status.models.length ? "success" : up > 0 ? "warning" : "danger"} title={status.message}>
+        {up > 0 ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />} {up}/{status.models.length} connected
+      </Badge>
+    );
+  }
   return status.ok ? (
     <Badge tone="success" title={status.message}>
       <CheckCircle2 className="h-3 w-3" /> Connected
@@ -454,13 +659,12 @@ function SettingField({ def, state }: { def: SettingDefinition; state: SettingSt
   async function save(value: string | null) {
     if (value === null) {
       const name = def.label.replace(/\s*\(optional\)/i, "");
-      const provider = def.group === "typesafe" ? "Jev" : "Laya";
+      const provider = PROVIDER_NAME[def.group];
       const ok = await confirm({
         title: `Remove saved ${name.toLowerCase()}?`,
-        description:
-          def.group === "typesafe" || def.key === "LAYA_BASE_URL"
-            ? `${provider} requests will fail until you add it again. Running jobs will start failing within a few seconds.`
-            : "Requests to an authenticated laya-serve will fail until you add it again.",
+        description: !def.secret || def.group === "typesafe"
+          ? `${def.group === "kev" ? name.replace(/ server URL$/, "") : provider} requests will fail until you add it again. Running jobs will start failing within a few seconds.`
+          : `Requests to an authenticated ${def.group === "kev" ? "kev.serve" : "laya-serve"} will fail until you add it again.`,
         confirmLabel: "Remove",
       });
       if (!ok) return;

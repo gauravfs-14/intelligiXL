@@ -2,6 +2,7 @@ import {
   Columns3,
   Database,
   Download,
+  FlaskConical,
   FolderKanban,
   LayoutTemplate,
   PencilLine,
@@ -26,6 +27,7 @@ export const ACTIVITY_ICON: Record<ActivityCategory, LucideIcon> = {
   reviews: UserCheck,
   templates: LayoutTemplate,
   exports: Download,
+  research: FlaskConical,
 };
 
 export function activityLabel(category: string): string {

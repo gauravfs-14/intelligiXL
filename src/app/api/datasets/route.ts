@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { ColumnDataType, DatasetFormat, DatasetStatus, PredictionStatus, ReviewStatus, type Prisma } from "@/generated/prisma/client";
+import { ColumnDataType, DatasetFormat, PredictionStatus, ReviewStatus } from "@/generated/prisma/client";
 import { resolveSettings } from "@/lib/decision-models/catalog";
-import { parseDataset } from "@/lib/parsing";
 import { storage } from "@/lib/storage";
 import { ApiError, withErrorHandling } from "@/lib/api/respond";
-import { logActivity, plural } from "@/lib/activity/log";
+import { createDatasetFromStaged } from "@/lib/datasets/create";
 
 export const GET = withErrorHandling(async (req: Request) => {
   const workspaceId = new URL(req.url).searchParams.get("workspaceId");
@@ -80,64 +79,7 @@ export const POST = withErrorHandling(async (req: Request) => {
     throw new ApiError(410, "The staged upload has expired. Please upload the file again.");
   }
 
-  const buffer = await storage.get(body.storageKey);
-  const parsed = parseDataset(buffer, body.format, { sheet: body.sheet });
-
-  // Importing several sheets of one workbook would otherwise yield datasets
-  // with identical names — tag the sheet in, keeping the extension last so
-  // export filenames ("<base>_augmented.csv") still derive cleanly.
-  const filename =
-    parsed.sheets && parsed.sheets.length > 1 && parsed.sheet
-      ? body.filename.replace(/(\.[^.]+)?$/, (ext) => ` (${parsed.sheet})${ext}`)
-      : body.filename;
-
-  const dataset = await prisma.$transaction(async (tx) => {
-    const created = await tx.dataset.create({
-      data: {
-        workspaceId: body.workspaceId,
-        filename,
-        originalFormat: body.format,
-        rowCount: parsed.rowCount,
-        columnCount: parsed.columnCount,
-        storageKey: body.storageKey,
-        status: DatasetStatus.READY,
-        warning: parsed.warning,
-      },
-    });
-
-    await tx.datasetColumn.createMany({
-      data: body.columns.map((col, position) => ({
-        datasetId: created.id,
-        name: col.name,
-        dataType: col.dataType,
-        position,
-        isSource: col.isSource,
-      })),
-    });
-
-    // Chunked so a 10k-row import doesn't build one enormous SQL statement.
-    const CHUNK = 500;
-    for (let i = 0; i < parsed.rows.length; i += CHUNK) {
-      const chunk = parsed.rows.slice(i, i + CHUNK);
-      await tx.datasetRow.createMany({
-        data: chunk.map((data, j) => ({ datasetId: created.id, rowIndex: i + j, data: data as Prisma.InputJsonValue })),
-      });
-    }
-
-    await logActivity(
-      {
-        workspaceId: body.workspaceId,
-        category: "datasets",
-        action: "dataset.imported",
-        summary: `Imported “${filename}” — ${plural(parsed.rowCount, "row")}, ${plural(parsed.columnCount, "column")}`,
-        dataset: { id: created.id, name: filename },
-        metadata: { format: body.format, rowCount: parsed.rowCount, columnCount: parsed.columnCount, ...(parsed.sheet && { sheet: parsed.sheet }) },
-      },
-      tx,
-    );
-
-    return created;
-  }, { timeout: 60_000 });
+  const dataset = await createDatasetFromStaged(body);
 
   return NextResponse.json({ dataset }, { status: 201 });
 });

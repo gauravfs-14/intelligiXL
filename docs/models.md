@@ -2,14 +2,17 @@
 
 IntelligiXL runs every Smart Column through a **System One** decision model: the model gets the row's source columns plus a typed question and returns a label, a probability for every option, and a confidence score. It never generates free text.
 
-Two providers are supported. Both speak the same wire protocol (`POST /v1/systemone`), so the app uses the TypeSafe SDK for both.
+Three providers are supported. All speak the same wire protocol (`POST /v1/systemone`), so the app uses the TypeSafe SDK for each.
 
 | Provider | Hosting | Configure with | Notes |
 |---|---|---|---|
 | **Jev** (TypeSafe) | Hosted at `api.typesafe.ai` | `TYPESAFE_API_KEY` | Default. Per-token pricing. |
 | **Laya** | Self-hosted `laya-serve` | `LAYA_BASE_URL`, optional `LAYA_API_KEY` | Open weights, runs on CPU or GPU. |
+| **Kev** | Self-hosted `kev.serve` | `KEV_0_8B_BASE_URL`, `KEV_4B_BASE_URL`, `KEV_9B_BASE_URL`, `KEV_27B_BASE_URL`, optional `KEV_API_KEY` | Open weights, 0.8B–27B. One server per size. |
 
 You can set both on the **Settings** page or as environment variables. See [configuration.md](configuration.md).
+
+You can also add any other System One model from the Hugging Face Hub, such as a Laya fine-tune. See [Hugging Face models](#hugging-face-models).
 
 ## Model IDs
 
@@ -24,6 +27,12 @@ Each Smart Column version stores `modelProvider` and `modelIdentifier`.
 | `laya` | `laya-english` | `english` | ModernBERT-large, 421M params, 512-token context. |
 | `laya` | `laya-multilingual` | `multilingual` | mmBERT-base, 322M params, 100+ languages. |
 | `laya` | `laya-typed-decisions` | `typed-decisions` | Fine-tuned for triage/routing/moderation. |
+| `kev` | `kev-0.8b` | `kev-latest` at `KEV_0_8B_BASE_URL` | Qwen3.5-0.8B base. Runs on any Apple Silicon Mac. |
+| `kev` | `kev-4b` | `kev-latest` at `KEV_4B_BASE_URL` | Qwen3.5-4B base. 32 GB Mac, L40S or H100. |
+| `kev` | `kev-9b` | `kev-latest` at `KEV_9B_BASE_URL` | Qwen3.5-9B base. Same hardware class as 4B. |
+| `kev` | `kev-27b` | `kev-latest` at `KEV_27B_BASE_URL` | Qwen3.8-27B. Needs an 80 GB GPU. |
+
+Models added from Hugging Face use provider `huggingface` and their Hub repo id as `modelIdentifier`, e.g. `2nugu/laya-ko`.
 
 The catalog lives in [`src/lib/decision-models/catalog.ts`](../src/lib/decision-models/catalog.ts). `GET /api/models` returns it with an `available` flag per model, which the builder uses to enable or disable choices.
 
@@ -40,7 +49,8 @@ Option and level descriptions are sent as criteria. They are optional, but they 
 ## Confidence and review thresholds
 
 - Confidence is a measure of how concentrated the probability distribution is: `(n · p_max − 1) / (n − 1)`, clamped to [0, 1]. This is TypeSafe's definition.
-- Laya reports its own confidence differently (1 − normalized entropy). IntelligiXL ignores Laya's value and recomputes confidence from its probabilities using the formula above, so a threshold means the same thing on both providers.
+- Laya reports its own confidence differently (1 − normalized entropy), and Kev's Score confidence is 1 − E|level − mode|/D. IntelligiXL ignores both and recomputes confidence from the probabilities using the formula above, so a threshold means the same thing on every provider.
+- Budgeted review strategies (Review page, Evaluate page) use the full distributions, not just this number. See [research.md](research.md).
 - Each Smart Column has a **review threshold**, 80% by default. Predictions below it are flagged in the grid, counted on the dashboard, and shown first in the Review queue. You can set the review mode to "Just record it" to turn flagging off.
 
 ## Run settings
@@ -78,3 +88,39 @@ Behavior worth knowing:
 - `laya-serve` handles one request at a time. Raising concurrency above 1 queues requests on the server instead of speeding things up.
 - Laya fits every option into one fixed token window. Past roughly 20 options with descriptions, it shortens the option text. The builder shows a warning in that case. With far more options, rows fail with a 422 error.
 - Every Rating level needs a description. IntelligiXL always sends the level text, so this never fails.
+
+## Running Kev
+
+Kev ([github.com/jaredpalmer/kev](https://github.com/jaredpalmer/kev)) is optional. `kev.serve` holds exactly one checkpoint and ignores the request's `model` field, so each size runs as its own server:
+
+```bash
+make kev                         # Kev-0.8B on :8009 (MLX on Apple Silicon, CUDA/ROCm on a GPU)
+KEV_SIZE=4b make kev             # Kev-4B on :8010
+```
+
+`scripts/kev.sh` clones Kev into `.data/kev`, runs `uv sync --extra serve`, and starts the server. It needs [uv](https://docs.astral.sh/uv/). The first start downloads the base model and adapter (about 1.7 GB for 0.8B). Then set the matching URL on the Settings page, e.g. Kev-0.8B → `http://localhost:8009`.
+
+The Settings page checks each URL's `GET /v1/models` and flags a server that is serving a different checkpoint than its slot says. Kev's training data overlaps several common benchmarks: see [research.md](research.md#things-a-reviewer-will-ask-about).
+
+## Hugging Face models
+
+Click **Add from Hugging Face** in the builder's **Model & tuning** step, or on the Settings page, to search the Hub and add a model. Once added, a model shows up in the model picker and on **Evaluate → Add a model to compare** like any built-in one.
+
+**Only System One models can be added.** The search lists only repos tagged [`system-one`](https://huggingface.co/models?other=system-one), and the server checks the tag again when a model is added, so pasting the id of any other repo is refused. The Kev repos (`jaredpalmer/kev-*`) aren't tagged `system-one`, so they stay on the built-in Kev entries above.
+
+Each model is served one of two ways:
+
+| Repo | Runs on | What you need |
+|---|---|---|
+| A Laya checkpoint: tag `laya` with `model.safetensors` and `rl_agent_config.json` at the root, e.g. `2nugu/laya-ko` | Your laya-serve, which downloads it by repo id on first use | Laya's server URL set (see [Running Laya](#running-laya)) |
+| Any other System One repo, including GGUF and ONNX conversions of Laya, d1, drex and others | Its own server that speaks `POST /v1/systemone` | That server's URL, and its API key if it needs one |
+
+For Kev-style checkpoints, the server is `python -m kev.serve --run <repo id>`. Other families describe their server on the model card. The Settings page shows whether each server is reachable.
+
+A model can't be removed while it's the model of a Smart Column. Switch the column to another model first. Predictions it already made keep its repo id.
+
+Set `HF_TOKEN` to raise the Hub's anonymous rate limit, or to add gated and private repos your account can read.
+
+## Comparing models
+
+On **Evaluate → Setup**, **Add a model to compare… → Run on all rows** answers the column's active version with another model and stores the result as a comparison run, alongside the column's own predictions and never replacing them. Comparison runs feed model-disagreement review strategies, per-model quality metrics and agreement statistics. A run resumes where it stopped, and retries only the rows that failed.

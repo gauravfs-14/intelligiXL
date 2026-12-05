@@ -23,6 +23,9 @@ const JOB_TYPE_LABEL: Record<string, string> = {
   SMART_COLUMN_GENERATION: "Generate",
   SMART_COLUMN_RETRY: "Retry failed rows",
   EXPORT: "Export",
+  SMART_COLUMN_COMPARISON: "Compare model",
+  EMBEDDINGS: "Embeddings",
+  EXPERIMENT: "Experiment",
 };
 
 /** `onOpenLive` lets the drawer close itself when the live view link is followed. */
@@ -69,7 +72,7 @@ export function JobRow({ job, onOpenLive }: { job: JobDto; onOpenLive?: () => vo
           {expanded ? <ChevronDown className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" /> : <ChevronRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="truncate text-sm font-semibold">{job.smartColumn?.name ?? "Deleted Smart Column"}</span>
+              <span className="truncate text-sm font-semibold">{job.label ?? job.smartColumn?.name ?? (job.jobType === "EMBEDDINGS" ? "Embeddings" : "Deleted Smart Column")}</span>
               <JobStatusBadge status={job.status} />
               <span className="text-[11px] uppercase tracking-wide text-muted-foreground">{JOB_TYPE_LABEL[job.jobType] ?? job.jobType}</span>
             </div>

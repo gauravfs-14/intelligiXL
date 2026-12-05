@@ -16,7 +16,11 @@ export const POST = withErrorHandling(async (_req: Request, { params }: Params) 
   if (!smartColumn.activeVersionId) throw new ApiError(409, "This Smart Column has no active version yet.");
 
   const existingActiveJob = await prisma.job.findFirst({
-    where: { smartColumnId: id, status: { in: [JobStatus.QUEUED, JobStatus.RUNNING] } },
+    where: {
+      smartColumnId: id,
+      jobType: { in: [JobType.SMART_COLUMN_GENERATION, JobType.SMART_COLUMN_RETRY] },
+      status: { in: [JobStatus.QUEUED, JobStatus.RUNNING] },
+    },
   });
   if (existingActiveJob) throw new ApiError(409, "A job is already running for this Smart Column.", [existingActiveJob.id]);
 

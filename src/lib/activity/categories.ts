@@ -13,6 +13,11 @@ export const ACTIVITY_CATEGORIES = [
   { id: "reviews", label: "Human review", description: "Confirming, correcting and skipping predictions." },
   { id: "templates", label: "Templates", description: "Saving, applying and deleting templates." },
   { id: "exports", label: "Exports", description: "Exporting a dataset to CSV, Excel or JSON." },
+  {
+    id: "research",
+    label: "Evaluation",
+    description: "Model comparisons, embeddings, reference labels, review plans and Evaluation Lab experiments.",
+  },
 ] as const;
 
 export type ActivityCategory = (typeof ACTIVITY_CATEGORIES)[number]["id"];

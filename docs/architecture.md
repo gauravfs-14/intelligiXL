@@ -5,10 +5,11 @@
 | Process | Command | Role |
 |---|---|---|
 | Web | `next dev` / `next start` | UI and REST API (`src/app/api`). Runs previews synchronously. |
-| Worker | `tsx scripts/worker.ts` | Takes generation jobs off the Redis queue and calls the model for every row. |
+| Worker | `tsx scripts/worker.ts` | Takes jobs off the Redis queue: generation, retries, comparison runs, embeddings and experiments. |
 | PostgreSQL | Docker | All data: datasets, rows, Smart Columns, predictions, reviews, jobs, settings. |
 | Redis | Docker | BullMQ queue `smart-column-generation`. |
 | laya-serve | Docker or Python (optional) | Self-hosted Laya model server. |
+| kev.serve | `make kev` (optional) | Self-hosted Kev model server, one per checkpoint size. |
 
 The worker is required for full-column generation. Without it, jobs stay `QUEUED`. Previews don't need it.
 
@@ -37,6 +38,12 @@ Defined in [`prisma/schema.prisma`](../prisma/schema.prisma).
 - **Job** holds progress counts and a ring buffer of the last 300 log lines.
 - **DatasetChangeLog** records manual edits (cells, rows, columns) for undo/redo.
 - **AppSetting** holds values saved on the Settings page (see [configuration.md](configuration.md)).
+- **SmartColumn.referenceColumn / referenceMapping** name a gold-label column for evaluation. It's never sent to a model.
+- **ComparisonRun → ComparisonPrediction**: another model answering the same version on the same rows, kept separate from Prediction so every other view still has one primary answer per row.
+- **RowEmbedding**: one Float32 vector per row per embedding space (encoder + source columns).
+- **ReviewPlan**: a frozen, ordered review queue from a strategy, with its parameters and per-row reasons.
+- **Experiment**: a saved Evaluation Lab configuration and its full results.
+- **Job.jobType** also covers `SMART_COLUMN_COMPARISON`, `EMBEDDINGS` and `EXPERIMENT`. `Job.label` names the run, and `Job.payload` holds type-specific parameters.
 
 ## Model providers
 
@@ -44,7 +51,7 @@ Defined in [`prisma/schema.prisma`](../prisma/schema.prisma).
 
 - `catalog.ts`: model list, run-setting defaults and limits, `isLowConfidence`. Imported by both client and server code.
 - `system-one.ts`: a provider factory for any `/v1/systemone` server. Handles error mapping and confidence normalization.
-- `jev.ts` and `laya.ts`: the two providers.
+- `jev.ts`, `laya.ts` and `kev.ts`: the three providers. Kev resolves a base URL per model.
 - `index.ts`: `getDecisionModel(provider)`.
 
 Adding a provider that speaks the same protocol takes a catalog entry and a few lines calling `createSystemOneModel`. A provider with a different protocol needs its own implementation of the `DecisionModel` interface (`types.ts`).
@@ -57,7 +64,7 @@ scripts/                     worker entry point, setup/dev/start scripts
 docker/                      container entrypoint, Laya image
 samples/                     example dataset
 src/app/api/                 REST handlers, one directory per resource
-src/app/w/[workspaceId]/     Overview, Data, Insights, Review, Templates, Settings
+src/app/w/[workspaceId]/     Overview, Data, Explore, Insights, Review, Evaluate, Templates, Activity, Settings
 src/components/data-grid/    virtualized grid, filters, column menus
 src/components/smart-column-builder/   the 7-step builder
 src/lib/decision-models/     providers and model catalog
@@ -65,4 +72,9 @@ src/lib/settings/            settings store, encryption, connection checks
 src/lib/smart-columns/       preview, generation, per-row execution
 src/lib/parsing/             CSV/XLSX/JSON/JSONL import and type inference
 src/lib/storage/             file storage (local disk; swap in S3 here)
+src/lib/review-selection/    review strategies (CARS and baselines), metrics, simulation — see research.md
+src/lib/evaluation/          quality summaries, experiment runner, CSV/LaTeX export
+src/lib/embeddings/          sentence encoders and the embedding job
+src/lib/huggingface/         Hub import and benchmark presets
+scripts/research/            headless study runner (pnpm research)
 ```

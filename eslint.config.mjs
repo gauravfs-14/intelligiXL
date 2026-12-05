@@ -22,6 +22,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local data, model caches and the Kev checkout (scripts/kev.sh).
+    ".data/**",
+    "src/generated/**",
   ]),
 ]);
 

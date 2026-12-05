@@ -7,7 +7,7 @@ SHELL := /bin/bash
 COMPOSE ?= docker compose
 
 .PHONY: help setup dev web worker infra-up infra-down db-migrate db-deploy db-seed \
-        db-studio lint typecheck build start docker-up docker-down docker-logs laya clean
+        db-studio lint typecheck build start docker-up docker-down docker-logs laya kev test research clean
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "; printf "Usage: make <target>\n\nTargets:\n"} \
@@ -66,6 +66,12 @@ docker-logs: ## Follow logs of the app and worker containers
 
 laya: ## Build and run the self-hosted Laya engine container (LAYA_PORT=8000)
 	$(COMPOSE) --profile laya up -d --build --wait laya
+
+kev: ## Run a Kev checkpoint on the host (KEV_SIZE=0.8b|4b|9b|27b, default 0.8b on :8009)
+	@scripts/kev.sh
+
+test: ## Run unit tests (vitest)
+	pnpm test
 
 clean: ## Remove the .next build directory
 	rm -rf .next

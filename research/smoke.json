@@ -1,0 +1,12 @@
+{
+  "name": "Smoke study",
+  "datasets": [{ "preset": "trec", "limit": 120, "seed": 3 }, { "preset": "banking77", "k": 5, "limit": 3080, "seed": 0 }],
+  "annotators": [
+    { "provider": "kev", "model": "kev-0.8b" },
+    { "provider": "laya", "model": "laya-english", "settings": { "concurrency": 2 } }
+  ],
+  "encoder": "hashed-tfidf",
+  "budgets": [0.05, 0.1, 0.2],
+  "seeds": 3,
+  "resamples": 200
+}

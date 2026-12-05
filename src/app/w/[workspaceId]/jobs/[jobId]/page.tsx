@@ -24,6 +24,9 @@ const JOB_TYPE_LABEL: Record<string, string> = {
   SMART_COLUMN_GENERATION: "Generation run",
   SMART_COLUMN_RETRY: "Retry of failed rows",
   EXPORT: "Export",
+  SMART_COLUMN_COMPARISON: "Comparison run",
+  EMBEDDINGS: "Embedding run",
+  EXPERIMENT: "Evaluation experiment",
 };
 
 const LEVEL_FILTERS: { id: "all" | JobLogLevel; label: string }[] = [
@@ -81,7 +84,7 @@ export default function JobLivePage({ params }: PageProps<"/w/[workspaceId]/jobs
   const remainingMs = active && rate > 0 ? (remaining / rate) * 1000 : null;
   // The whole job's duration: what's run so far + the rest at the current pace.
   const totalMs = active ? (remainingMs !== null ? elapsedMs + remainingMs : null) : elapsedMs;
-  const title = job.smartColumn?.name ?? "Deleted Smart Column";
+  const title = job.label ?? job.smartColumn?.name ?? (job.jobType === "EMBEDDINGS" ? "Embeddings" : "Deleted Smart Column");
 
   async function cancel() {
     try {

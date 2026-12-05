@@ -5,6 +5,7 @@ import { withErrorHandling, notFound } from "@/lib/api/respond";
 import { assertNoActiveJobs } from "@/lib/jobs/guard";
 import { versionModelData } from "@/lib/smart-columns/version-model-data";
 import { logActivity } from "@/lib/activity/log";
+import { assertHubModelAdded } from "@/lib/decision-models/hub";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -38,6 +39,11 @@ export const PATCH = withErrorHandling(async (req: Request, { params }: Params) 
     [...existing.versions].sort((a, b) => b.versionNumber - a.versionNumber)[0] ??
     null;
   const modelData = versionModelData(config, previous);
+  // Only a newly chosen Hub model must be added: an edit that keeps the
+  // column's model shouldn't fail because that model was removed since.
+  if (modelData.modelProvider !== previous?.modelProvider || modelData.modelIdentifier !== previous?.modelIdentifier) {
+    await assertHubModelAdded(modelData.modelProvider, modelData.modelIdentifier);
+  }
 
   const smartColumn = await prisma.$transaction(async (tx) => {
     const version = await tx.smartColumnVersion.create({

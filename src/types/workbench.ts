@@ -65,6 +65,8 @@ export interface WorkbenchSmartColumnDto {
   datasetId: string;
   name: string;
   type: SmartColumnType;
+  /** Gold-label column for evaluation, if set. */
+  referenceColumn: string | null;
   createdAt: string;
   updatedAt: string;
   activeVersion: SmartColumnVersionDto | null;
