@@ -97,22 +97,40 @@
     }).observe(top);
   }
 
-  // Theme toggle. Follows the system until the visitor picks one.
+  // Theme switch in the footer: System follows the device, Light and Dark stick.
   const root = document.documentElement;
-  const toggle = document.getElementById("theme-toggle");
   const themeMeta = document.getElementById("theme-color");
   const systemLight = window.matchMedia("(prefers-color-scheme: light)");
-  const current = () => root.dataset.theme || (systemLight.matches ? "light" : "dark");
+  const choices = [...document.querySelectorAll("[data-theme-choice]")];
   function syncTheme() {
-    const t = current();
-    toggle.setAttribute("aria-label", t === "dark" ? "Switch to light theme" : "Switch to dark theme");
-    themeMeta.setAttribute("content", t === "dark" ? "#141415" : "#fafafa");
+    const choice = root.dataset.theme || "system";
+    const effective = root.dataset.theme || (systemLight.matches ? "light" : "dark");
+    for (const b of choices) {
+      const on = b.dataset.themeChoice === choice;
+      b.setAttribute("aria-checked", String(on));
+      b.tabIndex = on ? 0 : -1;
+    }
+    themeMeta.setAttribute("content", effective === "dark" ? "#141415" : "#fafafa");
   }
-  toggle.addEventListener("click", () => {
-    const next = current() === "dark" ? "light" : "dark";
-    root.dataset.theme = next;
-    try { localStorage.setItem("theme", next); } catch {}
+  function setTheme(choice) {
+    if (choice === "system") delete root.dataset.theme;
+    else root.dataset.theme = choice;
+    try {
+      if (choice === "system") localStorage.removeItem("theme");
+      else localStorage.setItem("theme", choice);
+    } catch {}
     syncTheme();
+  }
+  choices.forEach((b, i) => {
+    b.addEventListener("click", () => setTheme(b.dataset.themeChoice));
+    b.addEventListener("keydown", (e) => {
+      const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      const next = choices[(i + d + choices.length) % choices.length];
+      setTheme(next.dataset.themeChoice);
+      next.focus();
+    });
   });
   systemLight.addEventListener("change", syncTheme);
   syncTheme();
