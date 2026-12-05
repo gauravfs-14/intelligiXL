@@ -97,6 +97,26 @@
     }).observe(top);
   }
 
+  // Theme toggle. Follows the system until the visitor picks one.
+  const root = document.documentElement;
+  const toggle = document.getElementById("theme-toggle");
+  const themeMeta = document.getElementById("theme-color");
+  const systemLight = window.matchMedia("(prefers-color-scheme: light)");
+  const current = () => root.dataset.theme || (systemLight.matches ? "light" : "dark");
+  function syncTheme() {
+    const t = current();
+    toggle.setAttribute("aria-label", t === "dark" ? "Switch to light theme" : "Switch to dark theme");
+    themeMeta.setAttribute("content", t === "dark" ? "#141415" : "#fafafa");
+  }
+  toggle.addEventListener("click", () => {
+    const next = current() === "dark" ? "light" : "dark";
+    root.dataset.theme = next;
+    try { localStorage.setItem("theme", next); } catch {}
+    syncTheme();
+  });
+  systemLight.addEventListener("change", syncTheme);
+  syncTheme();
+
   // Mobile menu.
   const menu = document.getElementById("nav-menu");
   const links = document.getElementById("nav-links");
