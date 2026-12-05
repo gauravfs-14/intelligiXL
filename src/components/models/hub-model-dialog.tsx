@@ -10,7 +10,7 @@ import { Input, Label, FieldHint } from "@/components/ui/input";
 import { InlineSpinner } from "@/components/ui/states";
 import { cn } from "@/lib/utils";
 import { useAddHubModel, useHubModelSearch } from "@/hooks/use-hub-models";
-import type { HubModelDto, HubSearchResult } from "@/lib/decision-models/catalog";
+import { layaExtraModelsEntry, type HubModelDto, type HubSearchResult } from "@/lib/decision-models/catalog";
 
 function useDebounced<T>(value: T, ms: number): T {
   const [debounced, setDebounced] = React.useState(value);
@@ -207,10 +207,18 @@ function AddForm({ result: r, onAdded }: { result: HubSearchResult; onAdded: (m:
           </div>
         </>
       ) : (
-        <FieldHint>
-          Your laya-serve downloads this checkpoint from Hugging Face the first time a row uses it. That can take a minute, so raise the timeout under
-          Advanced for the first run.
-        </FieldHint>
+        <div className="flex flex-col gap-1.5">
+          <p className="text-xs text-muted-foreground">
+            laya-serve only serves fine-tunes its operator registers. Add this entry to its <code className="font-mono">LAYA_EXTRA_MODELS</code> JSON
+            object and restart it:
+          </p>
+          <code className="block overflow-x-auto whitespace-nowrap rounded-md bg-muted px-2 py-1.5 font-mono text-[11px] text-foreground/80">
+            {"{"}
+            {layaExtraModelsEntry(r.repoId)}
+            {"}"}
+          </code>
+          <FieldHint>The checkpoint downloads from Hugging Face on its first request, so raise the timeout under Advanced for the first run.</FieldHint>
+        </div>
       )}
       <div className="flex items-center justify-between gap-3">
         <a

@@ -44,7 +44,7 @@ export interface SystemOneProviderConfig {
    * Receives the catalog model id, for providers with one server per model. */
   getClient: (model: string) => Promise<TypeSafeClient>;
   /** Maps a catalog model id onto the `model` field the server expects. */
-  resolveModel?: (model: string) => string;
+  resolveModel?: (model: string) => string | Promise<string>;
   /** Recompute confidence from the probability distribution instead of
    * trusting the server's — for engines whose confidence is defined
    * differently, so one review threshold means the same thing everywhere. */
@@ -126,7 +126,7 @@ export function createSystemOneModel(config: SystemOneProviderConfig): DecisionM
     return client.systemOne(
       {
         state: input,
-        model: config.resolveModel ? config.resolveModel(model) : model,
+        model: config.resolveModel ? await config.resolveModel(model) : model,
         questions: { answer: question as ReturnType<typeof choice> },
       },
       requestOptions(options),

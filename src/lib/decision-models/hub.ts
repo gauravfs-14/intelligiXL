@@ -2,16 +2,17 @@ import { TypeSafeClient } from "@typesafe-ai/sdk";
 import { prisma } from "@/lib/prisma";
 import { ApiError } from "@/lib/api/respond";
 import { decrypt } from "@/lib/settings/crypto";
-import { HUB_PROVIDER, isKnownModel, type HubModelDto, type HubRuntime } from "./catalog";
+import { HUB_PROVIDER, isKnownModel, layaCheckpointName, type HubModelDto, type HubRuntime } from "./catalog";
 import { getLayaConfig } from "./laya";
 import { createSystemOneModel, MissingCredentialsError } from "./system-one";
 import type { HubModel } from "@/generated/prisma/client";
 
 /** System One models added from the Hugging Face Hub (see
  * src/lib/huggingface/models.ts for the `system-one` gate). The model id is
- * the Hub repo id. Laya-family repos go to the configured laya-serve, which
- * downloads them by id on first use; every other repo goes to the
- * /v1/systemone server saved with it. */
+ * the Hub repo id. Laya fine-tunes go to the configured laya-serve under
+ * their `layaCheckpointName`, which its operator registers in
+ * LAYA_EXTRA_MODELS; every other repo goes to the /v1/systemone server
+ * saved with it. */
 
 export function toHubModelDto(m: HubModel): HubModelDto {
   return {
@@ -24,6 +25,7 @@ export function toHubModelDto(m: HubModel): HubModelDto {
     pipelineTag: m.pipelineTag,
     tags: m.tags,
     createdAt: m.createdAt.toISOString(),
+    layaName: m.runtime === "laya" ? layaCheckpointName(m.repoId) : null,
   };
 }
 
@@ -90,9 +92,10 @@ export const hubDecisionModel = createSystemOneModel({
   // Never used: every Hub column stores its repo id.
   defaultModel: "",
   getClient,
-  // laya-serve honours a published Hub id in `model`; single-checkpoint
-  // servers such as kev.serve ignore the field.
-  resolveModel: (repoId) => repoId,
+  // laya-serve pins a registered checkpoint by its name (a raw third-party
+  // repo id is a 422 there); single-checkpoint servers such as kev.serve
+  // ignore the field, so they get the repo id.
+  resolveModel: async (repoId) => ((await getHubModel(repoId))?.runtime === "laya" ? layaCheckpointName(repoId) : repoId),
   // Each family defines confidence its own way; recompute so a review
   // threshold means the same thing on every model.
   normalizeConfidence: true,

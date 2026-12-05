@@ -9,17 +9,36 @@ export const MODEL_PROVIDER_IDS: ModelProviderId[] = ["typesafe", "laya", "kev",
 
 /** Provider for System One models added from the Hugging Face Hub. Their
  * `modelIdentifier` is the Hub repo id, e.g. "2nugu/laya-ko". */
-export const HUB_PROVIDER: "huggingface" = "huggingface";
+export const HUB_PROVIDER = "huggingface" as const;
 
 /** The Hub tag a repo must carry to be added. It's how System One models
  * (Laya, d1, drex, …) are marked on huggingface.co, and the only gate:
  * anything without it is refused, however it's named. */
 export const SYSTEM_ONE_TAG = "system-one";
 
-/** How a Hub model is served. "laya": the configured laya-serve loads the
- * repo by id. "endpoint": a server of its own that speaks POST /v1/systemone
- * (e.g. `kev.serve --run <repo>`), at a URL saved with the model. */
+/** How a Hub model is served. "laya": the configured laya-serve, once its
+ * operator registers the repo in LAYA_EXTRA_MODELS under `layaCheckpointName`.
+ * "endpoint": a server of its own that speaks POST /v1/systemone (e.g.
+ * `kev.serve --run <repo>`), at a URL saved with the model. */
 export type HubRuntime = "laya" | "endpoint";
+
+/** The name a Laya fine-tune is registered under on laya-serve. laya-serve
+ * only serves third-party repos listed in LAYA_EXTRA_MODELS, and its names
+ * allow lowercase letters, digits, ".", "_" and "-" only, so the repo id is
+ * mapped deterministically: "TextCortex/laya-cybersec" ->
+ * "textcortex--laya-cybersec". */
+export function layaCheckpointName(repoId: string): string {
+  return repoId
+    .toLowerCase()
+    .replace("/", "--")
+    .replace(/[^a-z0-9._-]/g, "-")
+    .replace(/^[^a-z0-9]+/, "");
+}
+
+/** The LAYA_EXTRA_MODELS entry that registers a Laya fine-tune on laya-serve. */
+export function layaExtraModelsEntry(repoId: string): string {
+  return `"${layaCheckpointName(repoId)}": "${repoId}"`;
+}
 
 /** A Hub model as the browser sees it (GET /api/hub-models). Never carries
  * the API key, only whether one is saved. */
@@ -33,6 +52,8 @@ export interface HubModelDto {
   pipelineTag: string | null;
   tags: string[];
   createdAt: string;
+  /** Laya fine-tunes only: the name to register in LAYA_EXTRA_MODELS. */
+  layaName: string | null;
 }
 
 /** A search hit from the Hub, already filtered to `system-one`. */

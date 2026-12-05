@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { detectFamily, detectRuntime, displayTags, isSystemOne, parseRepoId } from "./models";
+import { layaCheckpointName, layaExtraModelsEntry } from "@/lib/decision-models/catalog";
 
 describe("isSystemOne", () => {
   it("accepts repos tagged system-one, in any case", () => {
@@ -61,5 +62,20 @@ describe("parseRepoId", () => {
 describe("displayTags", () => {
   it("drops bookkeeping tags and the shared system-one tag", () => {
     expect(displayTags(["license:apache-2.0", "system-one", "safetensors", "laya", "routing"])).toEqual(["laya", "routing"]);
+  });
+});
+
+describe("layaCheckpointName", () => {
+  it("maps a repo id onto a name laya-serve accepts in LAYA_EXTRA_MODELS", () => {
+    expect(layaCheckpointName("TextCortex/laya-cybersec")).toBe("textcortex--laya-cybersec");
+    expect(layaCheckpointName("michaelfeil/laya-typed-decisions")).toBe("michaelfeil--laya-typed-decisions");
+    expect(layaCheckpointName("_Org/Laya.v2+ko")).toBe("org--laya.v2-ko");
+    for (const id of ["TextCortex/laya-cybersec", "_Org/Laya.v2+ko", "a/b"]) {
+      expect(layaCheckpointName(id)).toMatch(/^[a-z0-9][a-z0-9._-]*$/);
+    }
+  });
+
+  it("builds the entry the UI tells the operator to add", () => {
+    expect(layaExtraModelsEntry("TextCortex/laya-cybersec")).toBe('"textcortex--laya-cybersec": "TextCortex/laya-cybersec"');
   });
 });

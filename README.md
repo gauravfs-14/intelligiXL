@@ -46,7 +46,7 @@ cross-tabulation. Filter the view by confidence.
 - Virtualized data grid: sort, filter, search, resize, reorder, pin, and edit cells. Row and column edits can be undone.
 - Smart Columns of three types: Yes/No, Category (2–255 options) and Rating (2–10 ordered levels).
 - Model choice, review threshold, concurrency, timeout and retries, set per column.
-- Add System One models from the Hugging Face Hub: search from the model picker or the Settings page. Only repos tagged `system-one` are accepted. Laya checkpoints run on your laya-serve, and other models on a `/v1/systemone` server you point them at.
+- Add System One models from the Hugging Face Hub: search from the model picker or the Settings page. Only repos tagged `system-one` are accepted. Laya fine-tunes run on your laya-serve once registered in its `LAYA_EXTRA_MODELS`, and other models on a `/v1/systemone` server you point them at.
 - Preview on 10 rows before running the whole dataset. Generation runs in the background, with progress, cancel, retry-failed-rows and a run log.
 - Review with a budget: pick a strategy (CARS, least confidence, margin, entropy, model disagreement, diversity and hybrids), a budget, and which comparison models and embeddings it may use. You get a frozen, ranked queue that says why each record was picked, with keyboard shortcuts (C/X/S/U, J/K). The classic confidence-threshold queue is still there. Human corrections are stored alongside the model's answer and never replace it.
 - Model comparison: run the same Smart Column with other models on every row, then compare accuracy, calibration, agreement (κ, JSD) and disagreements.

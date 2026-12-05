@@ -118,8 +118,16 @@ Each model is served one of two ways:
 
 | Repo | Runs on | What you need |
 |---|---|---|
-| A Laya checkpoint: tag `laya` with `model.safetensors` and `rl_agent_config.json` at the root, e.g. `2nugu/laya-ko` | Your laya-serve, which downloads it by repo id on first use | Laya's server URL set (see [Running Laya](#running-laya)) |
+| A Laya checkpoint: tag `laya` with `model.safetensors` and `rl_agent_config.json` at the root, e.g. `TextCortex/laya-cybersec` | Your laya-serve | Laya's server URL set (see [Running Laya](#running-laya)), and the repo registered on laya-serve |
 | Any other System One repo, including GGUF and ONNX conversions of Laya, d1, drex and others | Its own server that speaks `POST /v1/systemone` | That server's URL, and its API key if it needs one |
+
+laya-serve only serves the checkpoints it ships with plus the ones its operator registers in `LAYA_EXTRA_MODELS`. A raw third-party repo id in a request is refused. IntelligiXL sends each Laya fine-tune under a fixed name derived from its repo id, and the add dialog and the Settings page show the entry to register:
+
+```bash
+LAYA_EXTRA_MODELS='{"textcortex--laya-cybersec": "TextCortex/laya-cybersec"}' laya-serve
+```
+
+List several repos in the same JSON object. With `make docker-up`, set `LAYA_EXTRA_MODELS` in `.env` and the compose `laya` service passes it through. The Settings page checks each one against laya-serve and says when it isn't registered yet. The checkpoint downloads from Hugging Face on its first request.
 
 For Kev-style checkpoints, the server is `python -m kev.serve --run <repo id>`. Other families describe their server on the model card. The Settings page shows whether each server is reachable.
 

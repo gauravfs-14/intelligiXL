@@ -483,8 +483,9 @@ function HubModelsSection() {
           <div className="min-w-0">
             <h2 className="font-display text-lg font-semibold">Hugging Face models</h2>
             <p className="text-xs text-muted-foreground">
-              System One models from the Hub. Only repos tagged <code className="font-mono">system-one</code> can be added. Laya checkpoints run on
-              the laya-serve above; other models need a server of their own that speaks <code className="font-mono">/v1/systemone</code>.
+              System One models from the Hub. Only repos tagged <code className="font-mono">system-one</code> can be added. Laya fine-tunes run on
+              the laya-serve above once registered in its <code className="font-mono">LAYA_EXTRA_MODELS</code>; other models need a server of their
+              own that speaks <code className="font-mono">/v1/systemone</code>.
             </p>
           </div>
         </div>
@@ -558,7 +559,7 @@ function HubModelRow({ model: m }: { model: HubModelDto }) {
             {m.repoId}
           </a>
           <p className="truncate text-xs text-muted-foreground" title={status.data?.message}>
-            {m.runtime === "laya" ? "laya-serve" : (m.baseUrl ?? "No server URL")}
+            {m.runtime === "laya" ? `laya-serve as ${m.layaName}` : (m.baseUrl ?? "No server URL")}
             {m.hasApiKey && " · API key saved"}
             {status.data && ` · ${status.data.message}`}
           </p>

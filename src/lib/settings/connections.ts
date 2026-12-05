@@ -2,7 +2,7 @@ import { AuthenticationError, APIConnectionError, PermissionDeniedError } from "
 import { getJevClient } from "@/lib/decision-models/jev";
 import { getLayaConfig } from "@/lib/decision-models/laya";
 import { getKevConfig } from "@/lib/decision-models/kev";
-import { KEV_MODELS } from "@/lib/decision-models/catalog";
+import { KEV_MODELS, layaCheckpointName, layaExtraModelsEntry } from "@/lib/decision-models/catalog";
 import { getHubModelConfig } from "@/lib/decision-models/hub";
 import type { HubModel } from "@/generated/prisma/client";
 import { getSetting } from "./index";
@@ -95,7 +95,26 @@ export async function checkHubModel(entry: HubModel): Promise<{ ok: boolean; mes
     if (!laya.ok) {
       return { ok: false, message: laya.message === "No server URL set." ? "Runs on laya-serve. Add its URL under Laya on the Settings page." : laya.message };
     }
-    return { ok: true, message: "Served by laya-serve. Downloads from Hugging Face on first use." };
+    // laya-serve has no model list, but /v1/route (no inference) answers with
+    // the pinned name only when that name is registered; an unknown name
+    // auto-routes to a built-in checkpoint instead.
+    const name = layaCheckpointName(entry.repoId);
+    const config = await getLayaConfig();
+    try {
+      const res = await fetch(`${config!.baseURL}/v1/route`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${config!.apiKey}` },
+        body: JSON.stringify({ state: { text: "check" }, model: name, questions: { q: { type: "choice", instructions: "check", criteria: { a: null, b: null } } } }),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+        cache: "no-store",
+      });
+      if (res.status === 401 || res.status === 403) return { ok: false, message: "laya-serve rejected the API key." };
+      const body = (await res.json().catch(() => ({}))) as { model?: string };
+      if (res.ok && body.model === name) return { ok: true, message: `Registered on laya-serve as ${name}. Downloads from Hugging Face on first use.` };
+      return { ok: false, message: `laya-serve doesn't serve it yet. Add ${layaExtraModelsEntry(entry.repoId)} to its LAYA_EXTRA_MODELS and restart it.` };
+    } catch {
+      return { ok: false, message: "Couldn't reach laya-serve. Is it running?" };
+    }
   }
   const config = await getHubModelConfig(entry.repoId);
   if (!config) return { ok: false, message: "No server URL. Add the URL of a server running this model." };
