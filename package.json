@@ -1,0 +1,11 @@
+{
+  "name": "intelligixl-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "docs": "node tools/build-docs.mjs"
+  },
+  "devDependencies": {
+    "marked": "16.4.1"
+  }
+}

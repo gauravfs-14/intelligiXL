@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Architecture · IntelligiXL docs</title>
+  <meta name="description" content="Processes, request flow, the data model and the code layout">
+  <meta name="theme-color" content="#141415" id="theme-color">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/site.css">
+  <script>
+    (function () {
+      var d = document.documentElement;
+      d.classList.add("js");
+      try { var t = localStorage.getItem("theme"); if (t === "light" || t === "dark") d.dataset.theme = t; } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="docs-page">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-sun" viewBox="0 0 256 256"><path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"/></symbol>
+<symbol id="i-monitor" viewBox="0 0 256 256"><path d="M208,40H48A24,24,0,0,0,24,64V176a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V64A24,24,0,0,0,208,40Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H208a8,8,0,0,1,8,8Zm-48,48a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,224Z"/></symbol>
+<symbol id="i-moon" viewBox="0 0 256 256"><path d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z"/></symbol>
+<symbol id="i-arrow-right" viewBox="0 0 256 256"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></symbol>
+<symbol id="i-check" viewBox="0 0 256 256"><path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"/></symbol>
+<symbol id="i-columns-plus-right" viewBox="0 0 256 256"><path d="M80,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H80a16,16,0,0,0,16-16V48A16,16,0,0,0,80,32Zm0,176H56V48H80ZM152,32H128a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16V48A16,16,0,0,0,152,32Zm0,176H128V48h24Zm96-80a8,8,0,0,1-8,8H224v16a8,8,0,0,1-16,0V136H192a8,8,0,0,1,0-16h16V104a8,8,0,0,1,16,0v16h16A8,8,0,0,1,248,128Z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 256 256"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></symbol>
+<symbol id="i-flag" viewBox="0 0 256 256"><path d="M42.76,50A8,8,0,0,0,40,56V224a8,8,0,0,0,16,0V179.77c26.79-21.16,49.87-9.75,76.45,3.41,16.4,8.11,34.06,16.85,53,16.85,13.93,0,28.54-4.75,43.82-18a8,8,0,0,0,2.76-6V56A8,8,0,0,0,218.76,50c-28,24.23-51.72,12.49-79.21-1.12C111.07,34.76,78.78,18.79,42.76,50ZM216,172.25c-26.79,21.16-49.87,9.74-76.45-3.41-25-12.35-52.81-26.13-83.55-8.4V59.79c26.79-21.16,49.87-9.75,76.45,3.4,25,12.35,52.82,26.13,83.55,8.4Z"/></symbol>
+<symbol id="i-github-logo" viewBox="0 0 256 256"><path d="M208.31,75.68A59.78,59.78,0,0,0,202.93,28,8,8,0,0,0,196,24a59.75,59.75,0,0,0-48,24H124A59.75,59.75,0,0,0,76,24a8,8,0,0,0-6.93,4,59.78,59.78,0,0,0-5.38,47.68A58.14,58.14,0,0,0,56,104v8a56.06,56.06,0,0,0,48.44,55.47A39.8,39.8,0,0,0,96,192v8H72a24,24,0,0,1-24-24A40,40,0,0,0,8,136a8,8,0,0,0,0,16,24,24,0,0,1,24,24,40,40,0,0,0,40,40H96v16a8,8,0,0,0,16,0V192a24,24,0,0,1,48,0v40a8,8,0,0,0,16,0V192a39.8,39.8,0,0,0-8.44-24.53A56.06,56.06,0,0,0,216,112v-8A58.14,58.14,0,0,0,208.31,75.68ZM200,112a40,40,0,0,1-40,40H112a40,40,0,0,1-40-40v-8a41.74,41.74,0,0,1,6.9-22.48A8,8,0,0,0,80,73.83a43.81,43.81,0,0,1,.79-33.58,43.88,43.88,0,0,1,32.32,20.06A8,8,0,0,0,119.82,64h32.35a8,8,0,0,0,6.74-3.69,43.87,43.87,0,0,1,32.32-20.06A43.81,43.81,0,0,1,192,73.83a8.09,8.09,0,0,0,1,7.65A41.72,41.72,0,0,1,200,104Z"/></symbol>
+<symbol id="i-list" viewBox="0 0 256 256"><path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z"/></symbol>
+<symbol id="i-lock-simple" viewBox="0 0 256 256"><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z"/></symbol>
+<symbol id="i-pencil-simple" viewBox="0 0 256 256"><path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"/></symbol>
+<symbol id="i-play" viewBox="0 0 256 256"><path d="M232.4,114.49,88.32,26.35a16,16,0,0,0-16.2-.3A15.86,15.86,0,0,0,64,39.87V216.13A15.94,15.94,0,0,0,80,232a16.07,16.07,0,0,0,8.36-2.35L232.4,141.51a15.81,15.81,0,0,0,0-27ZM80,215.94V40l143.83,88Z"/></symbol>
+<symbol id="i-rows" viewBox="0 0 256 256"><path d="M208,136H48a16,16,0,0,0-16,16v40a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V152A16,16,0,0,0,208,136Zm0,56H48V152H208v40Zm0-144H48A16,16,0,0,0,32,64v40a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V64A16,16,0,0,0,208,48Zm0,56H48V64H208v40Z"/></symbol>
+<symbol id="i-skip-forward" viewBox="0 0 256 256"><path d="M200,32a8,8,0,0,0-8,8v69.23L72.43,34.45A15.95,15.95,0,0,0,48,47.88V208.12a16,16,0,0,0,24.43,13.43L192,146.77V216a8,8,0,0,0,16,0V40A8,8,0,0,0,200,32ZM64,207.93V48.05l127.84,80Z"/></symbol>
+<symbol id="i-upload-simple" viewBox="0 0 256 256"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0ZM93.66,77.66,120,51.31V144a8,8,0,0,0,16,0V51.31l26.34,26.35a8,8,0,0,0,11.32-11.32l-40-40a8,8,0,0,0-11.32,0l-40,40A8,8,0,0,0,93.66,77.66Z"/></symbol>
+<symbol id="i-user-focus" viewBox="0 0 256 256"><path d="M224,40V76a8,8,0,0,1-16,0V48H180a8,8,0,0,1,0-16h36A8,8,0,0,1,224,40Zm-8,132a8,8,0,0,0-8,8v28H180a8,8,0,0,0,0,16h36a8,8,0,0,0,8-8V180A8,8,0,0,0,216,172ZM76,208H48V180a8,8,0,0,0-16,0v36a8,8,0,0,0,8,8H76a8,8,0,0,0,0-16ZM40,84a8,8,0,0,0,8-8V48H76a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8V76A8,8,0,0,0,40,84Zm136,92a8,8,0,0,1-6.41-3.19,52,52,0,0,0-83.2,0,8,8,0,1,1-12.8-9.62A67.94,67.94,0,0,1,101,141.51a40,40,0,1,1,53.94,0,67.94,67.94,0,0,1,27.43,21.68A8,8,0,0,1,176,176Zm-48-40a24,24,0,1,0-24-24A24,24,0,0,0,128,136Z"/></symbol>
+<symbol id="i-warning-circle" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"/></symbol>
+<symbol id="i-x" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></symbol>
+</svg>
+<a class="skip" href="#doc">Skip to content</a>
+<header class="nav" id="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="../" aria-label="IntelligiXL home">
+      <svg viewBox="0 -10 222 196" aria-hidden="true">
+        <rect x="0" y="30" width="44" height="44" rx="10" fill="currentColor"/>
+        <rect x="0" y="86" width="44" height="44" rx="10" fill="currentColor"/>
+        <rect x="0" y="142" width="44" height="44" rx="10" fill="currentColor"/>
+        <rect x="56" y="30" width="44" height="44" rx="22" fill="#C6F432"/>
+        <rect x="56" y="86" width="44" height="44" rx="10" fill="#C6F432" opacity="0.7"/>
+        <rect x="56" y="142" width="44" height="44" rx="10" fill="#C6F432" opacity="0.4"/>
+        <rect x="122" y="10" width="44" height="176" rx="22" fill="#C6F432"/>
+        <rect x="178" y="-10" width="44" height="196" rx="22" fill="#C6F432"/>
+      </svg>
+      <span>Intelligi<span class="xl">XL</span></span>
+    </a>
+    <nav class="nav-links" id="nav-links" aria-label="Sections">
+      <a href="../#how">How it works</a>
+      <a href="../#review">Review</a>
+      <a href="../#screens">Screens</a>
+      <a href="../#models">Models</a>
+      <a href="../#limits">Limits</a>
+      <a href="../#start">Quick start</a>
+      <a href="./" aria-current="page">Docs</a>
+    </nav>
+    <a class="btn btn-secondary btn-sm" href="https://github.com/gauravfs-14/intelligiXL">
+      <svg class="icon"><use href="#i-github-logo"/></svg>View on GitHub
+    </a>
+    <button class="nav-menu" id="nav-menu" aria-expanded="false" aria-controls="nav-links" aria-label="Menu">
+      <svg class="icon icon-18"><use href="#i-list"/></svg>
+    </button>
+  </div>
+</header>
+<div id="top"></div>
+<div class="wrap docs">
+  <aside class="docs-nav" aria-label="Documentation">
+    <p>Documentation</p>
+    <nav>
+        <a href="./">Getting started</a>
+        <a href="configuration.html">Configuration</a>
+        <a href="models.html">Models</a>
+        <a href="deployment.html">Deployment</a>
+        <a href="architecture.html" aria-current="page">Architecture</a>
+        <a href="testing.html">Verification</a>
+    </nav>
+  </aside>
+  <main id="doc" class="doc">
+    <article class="prose">
+<h1>Architecture</h1>
+<h2 id="processes"><a class="anchor" href="#processes" aria-label="Link to this section">#</a>Processes</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Process</th>
+<th>Command</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Web</td>
+<td><code>next dev</code> / <code>next start</code></td>
+<td>UI and REST API (<code>src/app/api</code>). Runs previews synchronously.</td>
+</tr>
+<tr>
+<td>Worker</td>
+<td><code>tsx scripts/worker.ts</code></td>
+<td>Takes generation jobs off the Redis queue and calls the model for every row.</td>
+</tr>
+<tr>
+<td>PostgreSQL</td>
+<td>Docker</td>
+<td>All data: datasets, rows, Smart Columns, predictions, reviews, jobs, settings.</td>
+</tr>
+<tr>
+<td>Redis</td>
+<td>Docker</td>
+<td>BullMQ queue <code>smart-column-generation</code>.</td>
+</tr>
+<tr>
+<td>laya-serve</td>
+<td>Docker or Python (optional)</td>
+<td>Self-hosted Laya model server.</td>
+</tr>
+</tbody></table></div>
+<p>The worker is required for full-column generation. Without it, jobs stay <code>QUEUED</code>. Previews don&#39;t need it.</p>
+<h2 id="request-flow"><a class="anchor" href="#request-flow" aria-label="Link to this section">#</a>Request flow</h2>
+<p><strong>Import.</strong> Uploads go to <code>POST /api/uploads</code>, which parses the file, infers column types, and returns a preview. The file is stored under <code>LOCAL_STORAGE_DIR</code>. <code>POST /api/datasets</code> confirms the import and writes the rows to Postgres.</p>
+<p><strong>Preview.</strong> The builder calls <code>POST /api/smart-columns/preview</code> with an unsaved configuration. The web process runs it on a sample (10 random rows or the first 10) and returns the results without saving anything.</p>
+<p><strong>Generate.</strong></p>
+<ol>
+<li><code>POST /api/smart-columns</code> creates the Smart Column and its version 1.</li>
+<li><code>POST /api/smart-columns/:id/generate</code> creates a <code>Job</code> row and enqueues it.</li>
+<li>The worker runs <code>runGenerationJob</code> (<code>src/lib/smart-columns/generate.ts</code>) with the version&#39;s concurrency, skips rows that already succeeded, and writes one <code>Prediction</code> per row.</li>
+<li>It records progress and a run log on the <code>Job</code> row. The UI polls it, and the Jobs panel shows the log.</li>
+</ol>
+<p><strong>Read.</strong> The Data, Insights and Review pages all read <code>GET /api/datasets/:id/workbench</code>, which returns the rows, Smart Columns and predictions for a dataset in one response. Filtering and aggregation happen on the client. That&#39;s intended for datasets up to about 10k rows.</p>
+<h2 id="data-model"><a class="anchor" href="#data-model" aria-label="Link to this section">#</a>Data model</h2>
+<p>Defined in <a href="https://github.com/gauravfs-14/intelligiXL/blob/main/prisma/schema.prisma"><code>prisma/schema.prisma</code></a>.</p>
+<ul>
+<li><strong>SmartColumn → SmartColumnVersion.</strong> Editing a column creates a new version and never modifies the old one in place. Each version stores the question, labels, source columns, model and run settings.</li>
+<li><strong>Prediction</strong> is keyed by <code>(row, version)</code>. It holds the label, confidence, full probability distribution, and the model version that answered.</li>
+<li><strong>Review</strong> is stored next to a prediction and never overwrites it. The model&#39;s original answer is always kept.</li>
+<li><strong>Job</strong> holds progress counts and a ring buffer of the last 300 log lines.</li>
+<li><strong>DatasetChangeLog</strong> records manual edits (cells, rows, columns) for undo/redo.</li>
+<li><strong>AppSetting</strong> holds values saved on the Settings page (see <a href="configuration.html">Configuration</a>).</li>
+</ul>
+<h2 id="model-providers"><a class="anchor" href="#model-providers" aria-label="Link to this section">#</a>Model providers</h2>
+<p><code>src/lib/decision-models/</code>:</p>
+<ul>
+<li><code>catalog.ts</code>: model list, run-setting defaults and limits, <code>isLowConfidence</code>. Imported by both client and server code.</li>
+<li><code>system-one.ts</code>: a provider factory for any <code>/v1/systemone</code> server. Handles error mapping and confidence normalization.</li>
+<li><code>jev.ts</code> and <code>laya.ts</code>: the two providers.</li>
+<li><code>index.ts</code>: <code>getDecisionModel(provider)</code>.</li>
+</ul>
+<p>Adding a provider that speaks the same protocol takes a catalog entry and a few lines calling <code>createSystemOneModel</code>. A provider with a different protocol needs its own implementation of the <code>DecisionModel</code> interface (<code>types.ts</code>).</p>
+<h2 id="directory-map"><a class="anchor" href="#directory-map" aria-label="Link to this section">#</a>Directory map</h2>
+<pre><code>prisma/                      schema, migrations, seed (local user, default workspace, recipes)
+scripts/                     worker entry point, setup/dev/start scripts
+docker/                      container entrypoint, Laya image
+samples/                     example dataset
+src/app/api/                 REST handlers, one directory per resource
+src/app/w/[workspaceId]/     Overview, Data, Insights, Review, Templates, Settings
+src/components/data-grid/    virtualized grid, filters, column menus
+src/components/smart-column-builder/   the 7-step builder
+src/lib/decision-models/     providers and model catalog
+src/lib/settings/            settings store, encryption, connection checks
+src/lib/smart-columns/       preview, generation, per-row execution
+src/lib/parsing/             CSV/XLSX/JSON/JSONL import and type inference
+src/lib/storage/             file storage (local disk; swap in S3 here)
+</code></pre>
+
+    </article>
+    <p class="doc-source"><a href="https://github.com/gauravfs-14/intelligiXL/blob/main/docs/architecture.md">Edit docs/architecture.md on GitHub</a></p>
+    <nav class="pager" aria-label="Pages">
+        <a href="deployment.html"><span>Previous</span>Deployment</a>
+        <a class="next" href="testing.html"><span>Next</span>Verification</a>
+      </nav>
+  </main>
+  <nav class="toc" aria-label="On this page"><p>On this page</p><a href="#processes">Processes</a><a href="#request-flow">Request flow</a><a href="#data-model">Data model</a><a href="#model-providers">Model providers</a><a href="#directory-map">Directory map</a></nav>
+</div>
+<footer>
+  <div class="wrap foot">
+    <div>
+      <a class="brand" href="../">
+        <svg viewBox="0 -10 222 196" aria-hidden="true">
+          <rect x="0" y="30" width="44" height="44" rx="10" fill="currentColor"/>
+          <rect x="0" y="86" width="44" height="44" rx="10" fill="currentColor"/>
+          <rect x="0" y="142" width="44" height="44" rx="10" fill="currentColor"/>
+          <rect x="56" y="30" width="44" height="44" rx="22" fill="#C6F432"/>
+          <rect x="56" y="86" width="44" height="44" rx="10" fill="#C6F432" opacity="0.7"/>
+          <rect x="56" y="142" width="44" height="44" rx="10" fill="#C6F432" opacity="0.4"/>
+          <rect x="122" y="10" width="44" height="176" rx="22" fill="#C6F432"/>
+          <rect x="178" y="-10" width="44" height="196" rx="22" fill="#C6F432"/>
+        </svg>
+        <span>Intelligi<span class="xl">XL</span></span>
+      </a>
+      <p>Made by <a href="https://gaurabchhetri.com.np">Gaurab Chhetri</a>. Source-available under <a href="https://github.com/gauravfs-14/intelligiXL/blob/main/LICENSE">PolyForm Noncommercial 1.0.0</a>. Commercial use needs separate permission.</p>
+    </div>
+    <div class="foot-end">
+    <nav aria-label="Footer">
+      <a href="https://github.com/gauravfs-14/intelligiXL">GitHub</a>
+      <a href="../docs/">Docs</a>
+      <a href="https://github.com/gauravfs-14/intelligiXL/blob/main/LICENSE">License</a>
+    </nav>
+    <div class="theme-switch" role="radiogroup" aria-label="Theme">
+      <button type="button" role="radio" data-theme-choice="system" aria-label="System theme" title="System"><svg class="icon" aria-hidden="true"><use href="#i-monitor"/></svg></button>
+      <button type="button" role="radio" data-theme-choice="light" aria-label="Light theme" title="Light"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg></button>
+      <button type="button" role="radio" data-theme-choice="dark" aria-label="Dark theme" title="Dark"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
+    </div>
+    </div>
+  </div>
+</footer>
+<script src="../assets/common.js" defer></script>
+</body>
+</html>

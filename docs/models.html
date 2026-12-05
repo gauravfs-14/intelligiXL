@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Models · IntelligiXL docs</title>
+  <meta name="description" content="Providers, model IDs, confidence, review thresholds and run settings">
+  <meta name="theme-color" content="#141415" id="theme-color">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/site.css">
+  <script>
+    (function () {
+      var d = document.documentElement;
+      d.classList.add("js");
+      try { var t = localStorage.getItem("theme"); if (t === "light" || t === "dark") d.dataset.theme = t; } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="docs-page">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-sun" viewBox="0 0 256 256"><path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"/></symbol>
+<symbol id="i-monitor" viewBox="0 0 256 256"><path d="M208,40H48A24,24,0,0,0,24,64V176a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V64A24,24,0,0,0,208,40Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H208a8,8,0,0,1,8,8Zm-48,48a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,224Z"/></symbol>
+<symbol id="i-moon" viewBox="0 0 256 256"><path d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z"/></symbol>
+<symbol id="i-arrow-right" viewBox="0 0 256 256"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></symbol>
+<symbol id="i-check" viewBox="0 0 256 256"><path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"/></symbol>
+<symbol id="i-columns-plus-right" viewBox="0 0 256 256"><path d="M80,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H80a16,16,0,0,0,16-16V48A16,16,0,0,0,80,32Zm0,176H56V48H80ZM152,32H128a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16V48A16,16,0,0,0,152,32Zm0,176H128V48h24Zm96-80a8,8,0,0,1-8,8H224v16a8,8,0,0,1-16,0V136H192a8,8,0,0,1,0-16h16V104a8,8,0,0,1,16,0v16h16A8,8,0,0,1,248,128Z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 256 256"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></symbol>
+<symbol id="i-flag" viewBox="0 0 256 256"><path d="M42.76,50A8,8,0,0,0,40,56V224a8,8,0,0,0,16,0V179.77c26.79-21.16,49.87-9.75,76.45,3.41,16.4,8.11,34.06,16.85,53,16.85,13.93,0,28.54-4.75,43.82-18a8,8,0,0,0,2.76-6V56A8,8,0,0,0,218.76,50c-28,24.23-51.72,12.49-79.21-1.12C111.07,34.76,78.78,18.79,42.76,50ZM216,172.25c-26.79,21.16-49.87,9.74-76.45-3.41-25-12.35-52.81-26.13-83.55-8.4V59.79c26.79-21.16,49.87-9.75,76.45,3.4,25,12.35,52.82,26.13,83.55,8.4Z"/></symbol>
+<symbol id="i-github-logo" viewBox="0 0 256 256"><path d="M208.31,75.68A59.78,59.78,0,0,0,202.93,28,8,8,0,0,0,196,24a59.75,59.75,0,0,0-48,24H124A59.75,59.75,0,0,0,76,24a8,8,0,0,0-6.93,4,59.78,59.78,0,0,0-5.38,47.68A58.14,58.14,0,0,0,56,104v8a56.06,56.06,0,0,0,48.44,55.47A39.8,39.8,0,0,0,96,192v8H72a24,24,0,0,1-24-24A40,40,0,0,0,8,136a8,8,0,0,0,0,16,24,24,0,0,1,24,24,40,40,0,0,0,40,40H96v16a8,8,0,0,0,16,0V192a24,24,0,0,1,48,0v40a8,8,0,0,0,16,0V192a39.8,39.8,0,0,0-8.44-24.53A56.06,56.06,0,0,0,216,112v-8A58.14,58.14,0,0,0,208.31,75.68ZM200,112a40,40,0,0,1-40,40H112a40,40,0,0,1-40-40v-8a41.74,41.74,0,0,1,6.9-22.48A8,8,0,0,0,80,73.83a43.81,43.81,0,0,1,.79-33.58,43.88,43.88,0,0,1,32.32,20.06A8,8,0,0,0,119.82,64h32.35a8,8,0,0,0,6.74-3.69,43.87,43.87,0,0,1,32.32-20.06A43.81,43.81,0,0,1,192,73.83a8.09,8.09,0,0,0,1,7.65A41.72,41.72,0,0,1,200,104Z"/></symbol>
+<symbol id="i-list" viewBox="0 0 256 256"><path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z"/></symbol>
+<symbol id="i-lock-simple" viewBox="0 0 256 256"><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z"/></symbol>
+<symbol id="i-pencil-simple" viewBox="0 0 256 256"><path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"/></symbol>
+<symbol id="i-play" viewBox="0 0 256 256"><path d="M232.4,114.49,88.32,26.35a16,16,0,0,0-16.2-.3A15.86,15.86,0,0,0,64,39.87V216.13A15.94,15.94,0,0,0,80,232a16.07,16.07,0,0,0,8.36-2.35L232.4,141.51a15.81,15.81,0,0,0,0-27ZM80,215.94V40l143.83,88Z"/></symbol>
+<symbol id="i-rows" viewBox="0 0 256 256"><path d="M208,136H48a16,16,0,0,0-16,16v40a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V152A16,16,0,0,0,208,136Zm0,56H48V152H208v40Zm0-144H48A16,16,0,0,0,32,64v40a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V64A16,16,0,0,0,208,48Zm0,56H48V64H208v40Z"/></symbol>
+<symbol id="i-skip-forward" viewBox="0 0 256 256"><path d="M200,32a8,8,0,0,0-8,8v69.23L72.43,34.45A15.95,15.95,0,0,0,48,47.88V208.12a16,16,0,0,0,24.43,13.43L192,146.77V216a8,8,0,0,0,16,0V40A8,8,0,0,0,200,32ZM64,207.93V48.05l127.84,80Z"/></symbol>
+<symbol id="i-upload-simple" viewBox="0 0 256 256"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0ZM93.66,77.66,120,51.31V144a8,8,0,0,0,16,0V51.31l26.34,26.35a8,8,0,0,0,11.32-11.32l-40-40a8,8,0,0,0-11.32,0l-40,40A8,8,0,0,0,93.66,77.66Z"/></symbol>
+<symbol id="i-user-focus" viewBox="0 0 256 256"><path d="M224,40V76a8,8,0,0,1-16,0V48H180a8,8,0,0,1,0-16h36A8,8,0,0,1,224,40Zm-8,132a8,8,0,0,0-8,8v28H180a8,8,0,0,0,0,16h36a8,8,0,0,0,8-8V180A8,8,0,0,0,216,172ZM76,208H48V180a8,8,0,0,0-16,0v36a8,8,0,0,0,8,8H76a8,8,0,0,0,0-16ZM40,84a8,8,0,0,0,8-8V48H76a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8V76A8,8,0,0,0,40,84Zm136,92a8,8,0,0,1-6.41-3.19,52,52,0,0,0-83.2,0,8,8,0,1,1-12.8-9.62A67.94,67.94,0,0,1,101,141.51a40,40,0,1,1,53.94,0,67.94,67.94,0,0,1,27.43,21.68A8,8,0,0,1,176,176Zm-48-40a24,24,0,1,0-24-24A24,24,0,0,0,128,136Z"/></symbol>
+<symbol id="i-warning-circle" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"/></symbol>
+<symbol id="i-x" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></symbol>
+</svg>
+<a class="skip" href="#doc">Skip to content</a>
+<header class="nav" id="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="../" aria-label="IntelligiXL home">
+      <svg viewBox="0 -10 222 196" aria-hidden="true">
+        <rect x="0" y="30" width="44" height="44" rx="10" fill="currentColor"/>
+        <rect x="0" y="86" width="44" height="44" rx="10" fill="currentColor"/>
+        <rect x="0" y="142" width="44" height="44" rx="10" fill="currentColor"/>
+        <rect x="56" y="30" width="44" height="44" rx="22" fill="#C6F432"/>
+        <rect x="56" y="86" width="44" height="44" rx="10" fill="#C6F432" opacity="0.7"/>
+        <rect x="56" y="142" width="44" height="44" rx="10" fill="#C6F432" opacity="0.4"/>
+        <rect x="122" y="10" width="44" height="176" rx="22" fill="#C6F432"/>
+        <rect x="178" y="-10" width="44" height="196" rx="22" fill="#C6F432"/>
+      </svg>
+      <span>Intelligi<span class="xl">XL</span></span>
+    </a>
+    <nav class="nav-links" id="nav-links" aria-label="Sections">
+      <a href="../#how">How it works</a>
+      <a href="../#review">Review</a>
+      <a href="../#screens">Screens</a>
+      <a href="../#models">Models</a>
+      <a href="../#limits">Limits</a>
+      <a href="../#start">Quick start</a>
+      <a href="./" aria-current="page">Docs</a>
+    </nav>
+    <a class="btn btn-secondary btn-sm" href="https://github.com/gauravfs-14/intelligiXL">
+      <svg class="icon"><use href="#i-github-logo"/></svg>View on GitHub
+    </a>
+    <button class="nav-menu" id="nav-menu" aria-expanded="false" aria-controls="nav-links" aria-label="Menu">
+      <svg class="icon icon-18"><use href="#i-list"/></svg>
+    </button>
+  </div>
+</header>
+<div id="top"></div>
+<div class="wrap docs">
+  <aside class="docs-nav" aria-label="Documentation">
+    <p>Documentation</p>
+    <nav>
+        <a href="./">Getting started</a>
+        <a href="configuration.html">Configuration</a>
+        <a href="models.html" aria-current="page">Models</a>
+        <a href="deployment.html">Deployment</a>
+        <a href="architecture.html">Architecture</a>
+        <a href="testing.html">Verification</a>
+    </nav>
+  </aside>
+  <main id="doc" class="doc">
+    <article class="prose">
+<h1>Models</h1>
+<p>IntelligiXL runs every Smart Column through a <strong>System One</strong> decision model: the model gets the row&#39;s source columns plus a typed question and returns a label, a probability for every option, and a confidence score. It never generates free text.</p>
+<p>Two providers are supported. Both speak the same wire protocol (<code>POST /v1/systemone</code>), so the app uses the TypeSafe SDK for both.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Provider</th>
+<th>Hosting</th>
+<th>Configure with</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Jev</strong> (TypeSafe)</td>
+<td>Hosted at <code>api.typesafe.ai</code></td>
+<td><code>TYPESAFE_API_KEY</code></td>
+<td>Default. Per-token pricing.</td>
+</tr>
+<tr>
+<td><strong>Laya</strong></td>
+<td>Self-hosted <code>laya-serve</code></td>
+<td><code>LAYA_BASE_URL</code>, optional <code>LAYA_API_KEY</code></td>
+<td>Open weights, runs on CPU or GPU.</td>
+</tr>
+</tbody></table></div>
+<p>You can set both on the <strong>Settings</strong> page or as environment variables. See <a href="configuration.html">Configuration</a>.</p>
+<h2 id="model-ids"><a class="anchor" href="#model-ids" aria-label="Link to this section">#</a>Model IDs</h2>
+<p>Each Smart Column version stores <code>modelProvider</code> and <code>modelIdentifier</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Provider</th>
+<th><code>modelIdentifier</code></th>
+<th>Sent to the server as</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>typesafe</code></td>
+<td><code>jev-latest</code></td>
+<td><code>jev-latest</code></td>
+<td>Latest stable Jev. Default.</td>
+</tr>
+<tr>
+<td><code>typesafe</code></td>
+<td><code>jev-preview</code></td>
+<td><code>jev-preview</code></td>
+<td>Newest build, including previews.</td>
+</tr>
+<tr>
+<td><code>typesafe</code></td>
+<td><code>jev-1.13.0</code></td>
+<td><code>jev-1.13.0</code></td>
+<td>Pinned version. Use this when you need results that don&#39;t change between runs over time.</td>
+</tr>
+<tr>
+<td><code>laya</code></td>
+<td><code>laya-auto</code></td>
+<td><code>convaiinnovations/laya</code></td>
+<td>Laya&#39;s router picks English or multilingual per row.</td>
+</tr>
+<tr>
+<td><code>laya</code></td>
+<td><code>laya-english</code></td>
+<td><code>english</code></td>
+<td>ModernBERT-large, 421M params, 512-token context.</td>
+</tr>
+<tr>
+<td><code>laya</code></td>
+<td><code>laya-multilingual</code></td>
+<td><code>multilingual</code></td>
+<td>mmBERT-base, 322M params, 100+ languages.</td>
+</tr>
+<tr>
+<td><code>laya</code></td>
+<td><code>laya-typed-decisions</code></td>
+<td><code>typed-decisions</code></td>
+<td>Fine-tuned for triage/routing/moderation.</td>
+</tr>
+</tbody></table></div>
+<p>The catalog lives in <a href="https://github.com/gauravfs-14/intelligiXL/blob/main/src/lib/decision-models/catalog.ts"><code>src/lib/decision-models/catalog.ts</code></a>. <code>GET /api/models</code> returns it with an <code>available</code> flag per model, which the builder uses to enable or disable choices.</p>
+<h2 id="question-types"><a class="anchor" href="#question-types" aria-label="Link to this section">#</a>Question types</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Smart Column type</th>
+<th>Sent as</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Yes / No</td>
+<td><code>choice</code> with options <code>yes</code>, <code>no</code></td>
+<td>label + probability per option</td>
+</tr>
+<tr>
+<td>Category</td>
+<td><code>choice</code> with your options (2-255)</td>
+<td>label + probability per option</td>
+</tr>
+<tr>
+<td>Rating</td>
+<td><code>score</code> with ordered levels (2-10)</td>
+<td>nearest level, expected score, probability per level</td>
+</tr>
+</tbody></table></div>
+<p>Option and level descriptions are sent as criteria. They are optional, but they improve accuracy.</p>
+<h2 id="confidence-and-review-thresholds"><a class="anchor" href="#confidence-and-review-thresholds" aria-label="Link to this section">#</a>Confidence and review thresholds</h2>
+<ul>
+<li>Confidence is a measure of how concentrated the probability distribution is: <code>(n · p_max − 1) / (n − 1)</code>, clamped to [0, 1]. This is TypeSafe&#39;s definition.</li>
+<li>Laya reports its own confidence differently (1 − normalized entropy). IntelligiXL ignores Laya&#39;s value and recomputes confidence from its probabilities using the formula above, so a threshold means the same thing on both providers.</li>
+<li>Each Smart Column has a <strong>review threshold</strong>, 80% by default. Predictions below it are flagged in the grid, counted on the dashboard, and shown first in the Review queue. You can set the review mode to &quot;Just record it&quot; to turn flagging off.</li>
+</ul>
+<p>Concentration is not the probability that an answer is correct. IntelligiXL has
+not established calibration for your dataset, prompt, or provider. Confident
+errors can escape threshold-based review. Measure accuracy and calibration on
+representative labeled data before choosing a cutoff. Matching the confidence
+formula across providers does not establish equal empirical error rates.</p>
+<h2 id="run-settings"><a class="anchor" href="#run-settings" aria-label="Link to this section">#</a>Run settings</h2>
+<p>These are set per Smart Column in the builder&#39;s <strong>Model &amp; tuning</strong> step, and stored on the version (<code>SmartColumnVersion.settings</code>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Range</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>confidenceThreshold</code></td>
+<td>0.80</td>
+<td>0.50-0.99</td>
+<td>Review cutoff (see above).</td>
+</tr>
+<tr>
+<td><code>lowConfidenceAction</code></td>
+<td><code>flag</code></td>
+<td><code>flag</code>, <code>none</code></td>
+<td>Whether low-confidence rows are flagged.</td>
+</tr>
+<tr>
+<td><code>concurrency</code></td>
+<td>6</td>
+<td>1-16</td>
+<td>Parallel requests during a full run.</td>
+</tr>
+<tr>
+<td><code>timeoutMs</code></td>
+<td>10000</td>
+<td>2000-60000</td>
+<td>Per-attempt request timeout.</td>
+</tr>
+<tr>
+<td><code>maxRetries</code></td>
+<td>2</td>
+<td>0-5</td>
+<td>Retries on timeouts, 429s and 5xx errors.</td>
+</tr>
+</tbody></table></div>
+<p>When you edit a Smart Column, it keeps its model and settings unless you change them. Every edit creates a new version, so each past prediction stays tied to the exact configuration that produced it.</p>
+<h2 id="running-laya"><a class="anchor" href="#running-laya" aria-label="Link to this section">#</a>Running Laya</h2>
+<p>Laya is optional. Pick one:</p>
+<pre><code class="language-bash">make laya                                   # Docker, CPU, serves on :8000
+</code></pre>
+<pre><code class="language-bash">pip install &quot;laya[serve]&quot;                   # Python 3.10+
+LAYA_PORT=8000 laya-serve
+</code></pre>
+<p>Then set the server URL to <code>http://localhost:8000</code> on the Settings page. With <code>make docker-up</code>, the app reaches the Laya container at <code>http://laya:8000</code>.</p>
+<p>Behavior worth knowing:</p>
+<ul>
+<li>Checkpoints download from Hugging Face the first time each one is used. That&#39;s roughly 1-2 GB each and can take a minute or more on CPU, so raise the timeout under Advanced for the first run.</li>
+<li><code>laya-serve</code> handles one request at a time. Raising concurrency above 1 queues requests on the server instead of speeding things up.</li>
+<li>Laya fits every option into one fixed token window. Past roughly 20 options with descriptions, it shortens the option text. The builder shows a warning in that case. With far more options, rows fail with a 422 error.</li>
+<li>Every Rating level needs a description. IntelligiXL always sends the level text, so this never fails.</li>
+</ul>
+
+    </article>
+    <p class="doc-source"><a href="https://github.com/gauravfs-14/intelligiXL/blob/main/docs/models.md">Edit docs/models.md on GitHub</a></p>
+    <nav class="pager" aria-label="Pages">
+        <a href="configuration.html"><span>Previous</span>Configuration</a>
+        <a class="next" href="deployment.html"><span>Next</span>Deployment</a>
+      </nav>
+  </main>
+  <nav class="toc" aria-label="On this page"><p>On this page</p><a href="#model-ids">Model IDs</a><a href="#question-types">Question types</a><a href="#confidence-and-review-thresholds">Confidence and review thresholds</a><a href="#run-settings">Run settings</a><a href="#running-laya">Running Laya</a></nav>
+</div>
+<footer>
+  <div class="wrap foot">
+    <div>
+      <a class="brand" href="../">
+        <svg viewBox="0 -10 222 196" aria-hidden="true">
+          <rect x="0" y="30" width="44" height="44" rx="10" fill="currentColor"/>
+          <rect x="0" y="86" width="44" height="44" rx="10" fill="currentColor"/>
+          <rect x="0" y="142" width="44" height="44" rx="10" fill="currentColor"/>
+          <rect x="56" y="30" width="44" height="44" rx="22" fill="#C6F432"/>
+          <rect x="56" y="86" width="44" height="44" rx="10" fill="#C6F432" opacity="0.7"/>
+          <rect x="56" y="142" width="44" height="44" rx="10" fill="#C6F432" opacity="0.4"/>
+          <rect x="122" y="10" width="44" height="176" rx="22" fill="#C6F432"/>
+          <rect x="178" y="-10" width="44" height="196" rx="22" fill="#C6F432"/>
+        </svg>
+        <span>Intelligi<span class="xl">XL</span></span>
+      </a>
+      <p>Made by <a href="https://gaurabchhetri.com.np">Gaurab Chhetri</a>. Source-available under <a href="https://github.com/gauravfs-14/intelligiXL/blob/main/LICENSE">PolyForm Noncommercial 1.0.0</a>. Commercial use needs separate permission.</p>
+    </div>
+    <div class="foot-end">
+    <nav aria-label="Footer">
+      <a href="https://github.com/gauravfs-14/intelligiXL">GitHub</a>
+      <a href="../docs/">Docs</a>
+      <a href="https://github.com/gauravfs-14/intelligiXL/blob/main/LICENSE">License</a>
+    </nav>
+    <div class="theme-switch" role="radiogroup" aria-label="Theme">
+      <button type="button" role="radio" data-theme-choice="system" aria-label="System theme" title="System"><svg class="icon" aria-hidden="true"><use href="#i-monitor"/></svg></button>
+      <button type="button" role="radio" data-theme-choice="light" aria-label="Light theme" title="Light"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg></button>
+      <button type="button" role="radio" data-theme-choice="dark" aria-label="Dark theme" title="Dark"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
+    </div>
+    </div>
+  </div>
+</footer>
+<script src="../assets/common.js" defer></script>
+</body>
+</html>
