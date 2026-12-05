@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IntelligiXL: label every row, review the uncertain ones</title>
+  <meta name="description" content="A local spreadsheet workbench. A System One model labels each row with a probability for every answer, and low-confidence rows go to a person for review.">
+  <meta name="theme-color" content="#141415" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+  <meta property="og:title" content="IntelligiXL">
+  <meta property="og:description" content="Label every row of a dataset with a System One model. Send the uncertain ones to a person.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/img/data-workbench.webp">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/site.css">
+  <script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-arrow-right" viewBox="0 0 256 256"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></symbol>
+<symbol id="i-check" viewBox="0 0 256 256"><path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"/></symbol>
+<symbol id="i-columns-plus-right" viewBox="0 0 256 256"><path d="M80,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H80a16,16,0,0,0,16-16V48A16,16,0,0,0,80,32Zm0,176H56V48H80ZM152,32H128a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16V48A16,16,0,0,0,152,32Zm0,176H128V48h24Zm96-80a8,8,0,0,1-8,8H224v16a8,8,0,0,1-16,0V136H192a8,8,0,0,1,0-16h16V104a8,8,0,0,1,16,0v16h16A8,8,0,0,1,248,128Z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 256 256"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></symbol>
+<symbol id="i-flag" viewBox="0 0 256 256"><path d="M42.76,50A8,8,0,0,0,40,56V224a8,8,0,0,0,16,0V179.77c26.79-21.16,49.87-9.75,76.45,3.41,16.4,8.11,34.06,16.85,53,16.85,13.93,0,28.54-4.75,43.82-18a8,8,0,0,0,2.76-6V56A8,8,0,0,0,218.76,50c-28,24.23-51.72,12.49-79.21-1.12C111.07,34.76,78.78,18.79,42.76,50ZM216,172.25c-26.79,21.16-49.87,9.74-76.45-3.41-25-12.35-52.81-26.13-83.55-8.4V59.79c26.79-21.16,49.87-9.75,76.45,3.4,25,12.35,52.82,26.13,83.55,8.4Z"/></symbol>
+<symbol id="i-github-logo" viewBox="0 0 256 256"><path d="M208.31,75.68A59.78,59.78,0,0,0,202.93,28,8,8,0,0,0,196,24a59.75,59.75,0,0,0-48,24H124A59.75,59.75,0,0,0,76,24a8,8,0,0,0-6.93,4,59.78,59.78,0,0,0-5.38,47.68A58.14,58.14,0,0,0,56,104v8a56.06,56.06,0,0,0,48.44,55.47A39.8,39.8,0,0,0,96,192v8H72a24,24,0,0,1-24-24A40,40,0,0,0,8,136a8,8,0,0,0,0,16,24,24,0,0,1,24,24,40,40,0,0,0,40,40H96v16a8,8,0,0,0,16,0V192a24,24,0,0,1,48,0v40a8,8,0,0,0,16,0V192a39.8,39.8,0,0,0-8.44-24.53A56.06,56.06,0,0,0,216,112v-8A58.14,58.14,0,0,0,208.31,75.68ZM200,112a40,40,0,0,1-40,40H112a40,40,0,0,1-40-40v-8a41.74,41.74,0,0,1,6.9-22.48A8,8,0,0,0,80,73.83a43.81,43.81,0,0,1,.79-33.58,43.88,43.88,0,0,1,32.32,20.06A8,8,0,0,0,119.82,64h32.35a8,8,0,0,0,6.74-3.69,43.87,43.87,0,0,1,32.32-20.06A43.81,43.81,0,0,1,192,73.83a8.09,8.09,0,0,0,1,7.65A41.72,41.72,0,0,1,200,104Z"/></symbol>
+<symbol id="i-list" viewBox="0 0 256 256"><path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z"/></symbol>
+<symbol id="i-lock-simple" viewBox="0 0 256 256"><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z"/></symbol>
+<symbol id="i-pencil-simple" viewBox="0 0 256 256"><path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"/></symbol>
+<symbol id="i-play" viewBox="0 0 256 256"><path d="M232.4,114.49,88.32,26.35a16,16,0,0,0-16.2-.3A15.86,15.86,0,0,0,64,39.87V216.13A15.94,15.94,0,0,0,80,232a16.07,16.07,0,0,0,8.36-2.35L232.4,141.51a15.81,15.81,0,0,0,0-27ZM80,215.94V40l143.83,88Z"/></symbol>
+<symbol id="i-rows" viewBox="0 0 256 256"><path d="M208,136H48a16,16,0,0,0-16,16v40a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V152A16,16,0,0,0,208,136Zm0,56H48V152H208v40Zm0-144H48A16,16,0,0,0,32,64v40a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V64A16,16,0,0,0,208,48Zm0,56H48V64H208v40Z"/></symbol>
+<symbol id="i-skip-forward" viewBox="0 0 256 256"><path d="M200,32a8,8,0,0,0-8,8v69.23L72.43,34.45A15.95,15.95,0,0,0,48,47.88V208.12a16,16,0,0,0,24.43,13.43L192,146.77V216a8,8,0,0,0,16,0V40A8,8,0,0,0,200,32ZM64,207.93V48.05l127.84,80Z"/></symbol>
+<symbol id="i-upload-simple" viewBox="0 0 256 256"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0ZM93.66,77.66,120,51.31V144a8,8,0,0,0,16,0V51.31l26.34,26.35a8,8,0,0,0,11.32-11.32l-40-40a8,8,0,0,0-11.32,0l-40,40A8,8,0,0,0,93.66,77.66Z"/></symbol>
+<symbol id="i-user-focus" viewBox="0 0 256 256"><path d="M224,40V76a8,8,0,0,1-16,0V48H180a8,8,0,0,1,0-16h36A8,8,0,0,1,224,40Zm-8,132a8,8,0,0,0-8,8v28H180a8,8,0,0,0,0,16h36a8,8,0,0,0,8-8V180A8,8,0,0,0,216,172ZM76,208H48V180a8,8,0,0,0-16,0v36a8,8,0,0,0,8,8H76a8,8,0,0,0,0-16ZM40,84a8,8,0,0,0,8-8V48H76a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8V76A8,8,0,0,0,40,84Zm136,92a8,8,0,0,1-6.41-3.19,52,52,0,0,0-83.2,0,8,8,0,1,1-12.8-9.62A67.94,67.94,0,0,1,101,141.51a40,40,0,1,1,53.94,0,67.94,67.94,0,0,1,27.43,21.68A8,8,0,0,1,176,176Zm-48-40a24,24,0,1,0-24-24A24,24,0,0,0,128,136Z"/></symbol>
+<symbol id="i-warning-circle" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"/></symbol>
+<symbol id="i-x" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></symbol>
+</svg>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" id="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top" aria-label="IntelligiXL home">
+      <svg viewBox="0 -10 222 196" aria-hidden="true">
+        <rect x="0" y="30" width="44" height="44" rx="10" fill="currentColor"/>
+        <rect x="0" y="86" width="44" height="44" rx="10" fill="currentColor"/>
+        <rect x="0" y="142" width="44" height="44" rx="10" fill="currentColor"/>
+        <rect x="56" y="30" width="44" height="44" rx="22" fill="#C6F432"/>
+        <rect x="56" y="86" width="44" height="44" rx="10" fill="#C6F432" opacity="0.7"/>
+        <rect x="56" y="142" width="44" height="44" rx="10" fill="#C6F432" opacity="0.4"/>
+        <rect x="122" y="10" width="44" height="176" rx="22" fill="#C6F432"/>
+        <rect x="178" y="-10" width="44" height="196" rx="22" fill="#C6F432"/>
+      </svg>
+      <span>Intelligi<span class="xl">XL</span></span>
+    </a>
+    <nav class="nav-links" id="nav-links" aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#review">Review</a>
+      <a href="#screens">Screens</a>
+      <a href="#models">Models</a>
+      <a href="#limits">Limits</a>
+      <a href="#start">Quick start</a>
+    </nav>
+    <a class="btn btn-secondary btn-sm" href="https://github.com/gauravfs-14/intelligiXL">
+      <svg class="icon"><use href="#i-github-logo"/></svg>View on GitHub
+    </a>
+    <button class="nav-menu" id="nav-menu" aria-expanded="false" aria-controls="nav-links" aria-label="Menu">
+      <svg class="icon icon-18"><use href="#i-list"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" id="top">
+    <div class="wrap hero-grid">
+      <div>
+        <h1 class="rise" style="--i:0">Label every row. <em>Check only the uncertain ones</em></h1>
+        <p class="lede rise" style="--i:1">IntelligiXL runs a System One model over your spreadsheet, scores each answer, and sends low-confidence rows to a person.</p>
+        <div class="actions rise" style="--i:2">
+          <a class="btn btn-primary" href="#start">Get started<svg class="icon"><use href="#i-arrow-right"/></svg></a>
+          <a class="btn btn-secondary" href="https://github.com/gauravfs-14/intelligiXL"><svg class="icon"><use href="#i-github-logo"/></svg>View on GitHub</a>
+        </div>
+      </div>
+
+      <div class="rise" style="--i:2">
+        <div class="panel" id="panel">
+          <div class="panel-head">
+            <div class="file"><svg class="icon"><use href="#i-rows"/></svg><span>road_safety_demo.csv</span></div>
+            <label class="threshold">Review below
+              <input type="range" id="threshold" min="50" max="95" step="1" value="80" aria-describedby="tray-count">
+              <output id="threshold-out" for="threshold">80%</output>
+            </label>
+          </div>
+          <div class="cols" aria-hidden="true">
+            <div>Title</div>
+            <div><svg class="icon"><use href="#i-columns-plus-right"/></svg>Incident type</div>
+          </div>
+          <div class="rows" id="rows" role="table" aria-label="Incident type predicted for each record"></div>
+          <div class="tray" aria-live="polite">
+            <svg class="icon"><use href="#i-flag"/></svg>
+            <span id="tray-count"><strong>3 rows</strong> waiting for review</span>
+            <span class="note">Drag the threshold to change the queue</span>
+          </div>
+        </div>
+        <p class="caption">Synthetic road-safety records with illustrative predictions</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section hair" id="how">
+    <div class="wrap flow">
+      <div class="flow-head">
+        <h2>From a raw file to labels you can defend</h2>
+        <p class="sub">A Smart Column is a question plus its possible answers. You write it once and the model answers it for every row.</p>
+      </div>
+      <ol class="steps">
+        <li class="rise">
+          <h3>Import</h3>
+          <div>
+            <p>Bring in a CSV, XLSX, JSON or JSONL file. Column types are inferred and you see a preview before anything is saved.</p>
+            <div class="tags"><span class="tag">.csv</span><span class="tag">.xlsx</span><span class="tag">.json</span><span class="tag">.jsonl</span></div>
+          </div>
+        </li>
+        <li class="rise">
+          <h3>Ask</h3>
+          <div>
+            <p>Pick the source columns and write the question. Answers can be yes or no, one of up to 255 categories, or a rating on 2 to 10 ordered levels.</p>
+            <div class="tags"><span class="tag">Yes / No</span><span class="tag">Category</span><span class="tag">Rating</span></div>
+          </div>
+        </li>
+        <li class="rise">
+          <h3>Preview</h3>
+          <div><p>Try the question on 10 rows first. Change the wording or the option descriptions until the answers look right, then run the whole dataset.</p></div>
+        </li>
+        <li class="rise">
+          <h3>Run</h3>
+          <div><p>Generation runs in the background with progress, cancel, a run log, and a retry for rows that failed. Model, threshold, concurrency, timeout and retries are set per column.</p></div>
+        </li>
+        <li class="rise">
+          <h3>Review</h3>
+          <div><p>Rows under the column's threshold wait in a queue. Every edit makes a new version, and you can export to CSV or XLSX with the column's configuration as JSON.</p></div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section hair" id="review">
+    <div class="wrap review">
+      <div class="record rise">
+        <div class="record-meta"><span>Incident type</span><span>Record 1 of 9</span></div>
+        <div class="record-text">
+          <b>Rear-end collision near bus stop.</b> One driver struck a stopped vehicle. The report did not state whether anyone was injured.
+        </div>
+        <div class="dist" role="list" aria-label="Probability of each answer">
+          <div class="dist-row top" role="listitem" style="--p:68"><span>Collision</span><span class="b"></span><span class="val">68.0%</span></div>
+          <div class="dist-row" role="listitem" style="--p:16"><span>Near miss</span><span class="b"></span><span class="val">16.0%</span></div>
+          <div class="dist-row" role="listitem" style="--p:16"><span>Infrastructure</span><span class="b"></span><span class="val">16.0%</span></div>
+        </div>
+        <div class="conf">
+          <div class="conf-line"><span>Confidence</span><strong>52%</strong></div>
+          <div class="conf-track" aria-hidden="true"><div class="fill"></div><div class="tick"><span>80% threshold</span></div></div>
+        </div>
+        <div class="decide">
+          <button class="btn btn-primary" data-decide="confirm"><svg class="icon"><use href="#i-check"/></svg>Confirm</button>
+          <button class="btn btn-secondary" data-decide="correct"><svg class="icon"><use href="#i-pencil-simple"/></svg>Correct</button>
+          <button class="btn btn-secondary" data-decide="skip"><svg class="icon"><use href="#i-skip-forward"/></svg>Skip</button>
+        </div>
+        <p class="decided" id="decided" aria-live="polite"></p>
+      </div>
+      <div class="review-copy">
+        <h2>A person decides the close calls</h2>
+        <p>The model was 68% sure this was a collision. Spread over three answers, that is 52% confidence, under this column's 80% line, so the row waits for you.</p>
+        <p>Confirm it, pick a different answer, or skip it. Your answer is stored next to the model's, never over it, so you can always see where they disagreed.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section hair" id="screens">
+    <div class="wrap">
+      <div class="shots-head">
+        <h2>The workbench</h2>
+        <div class="tabs" role="tablist" aria-label="Screens">
+          <button role="tab" id="tab-data" aria-controls="shot-data" aria-selected="true">Data</button>
+          <button role="tab" id="tab-review" aria-controls="shot-review" aria-selected="false" tabindex="-1">Review</button>
+          <button role="tab" id="tab-insights" aria-controls="shot-insights" aria-selected="false" tabindex="-1">Insights</button>
+        </div>
+      </div>
+      <div class="window rise">
+        <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+        <figure role="tabpanel" id="shot-data" aria-labelledby="tab-data">
+          <img src="assets/img/data-workbench.webp" width="2000" height="1250" loading="lazy" alt="Data workbench with source records, Incident type and Injury reported Smart Columns, confidence percentages and review flags">
+        </figure>
+        <figure role="tabpanel" id="shot-review" aria-labelledby="tab-review" hidden>
+          <img src="assets/img/review-queue.webp" width="2000" height="1250" loading="lazy" alt="Review queue showing a low-confidence prediction with its label distribution and Confirm, Correct and Skip buttons">
+        </figure>
+        <figure role="tabpanel" id="shot-insights" aria-labelledby="tab-insights" hidden>
+          <img src="assets/img/insights.webp" width="2000" height="1250" loading="lazy" alt="Insights with label distribution charts and a cross-tab of incident type against injury reports">
+        </figure>
+      </div>
+      <p class="shot-caption" id="shot-caption">Source records sit next to each Smart Column's label, confidence and review flag. Search, filter, edit cells and export from the same grid.</p>
+    </div>
+  </section>
+
+  <section class="section hair" id="models">
+    <div class="wrap">
+      <h2>Pick the model per column</h2>
+      <p class="sub">Every model here speaks the same System One protocol. A column can switch models, or compare two on the same rows, without rewriting its question.</p>
+      <div class="models">
+        <article class="model m-jev rise">
+          <h3>Jev <small>TypeSafe, hosted</small></h3>
+          <p>The default. Calibrated probabilities from TypeSafe's API, billed per token. Use the pinned version when results must not shift between runs.</p>
+          <pre class="protocol" aria-label="Example request"><span class="k">POST</span> /v1/systemone
+{ <span class="k">"model"</span>: <span class="s">"jev-1.13.0"</span>,
+  <span class="k">"state"</span>: { <span class="k">"Report"</span>: <span class="s">"One driver struck a stopped vehicle"</span> },
+  <span class="k">"questions"</span>: { <span class="k">"answer"</span>: { <span class="k">"type"</span>: <span class="s">"choice"</span>, … } } }</pre>
+          <div class="tags"><span class="tag">jev-latest</span><span class="tag">jev-preview</span><span class="tag">jev-1.13.0</span></div>
+        </article>
+        <article class="model m-laya rise">
+          <h3>Laya <small>open weights</small></h3>
+          <p>Runs on your own machine through laya-serve, on CPU or GPU. Its router picks the English or multilingual checkpoint for each row, across 100+ languages.</p>
+          <div class="tags"><span class="tag">auto</span><span class="tag">english</span><span class="tag">multilingual</span><span class="tag">typed-decisions</span></div>
+        </article>
+        <article class="model m-kev rise">
+          <h3>Kev <small>open weights</small></h3>
+          <p>Decision models on Qwen bases, from a 0.8B that runs on any Apple Silicon Mac to a 27B for an 80 GB GPU. Each size runs as its own kev.serve.</p>
+          <div class="tags"><span class="tag">0.8B</span><span class="tag">4B</span><span class="tag">9B</span><span class="tag">27B</span></div>
+        </article>
+        <article class="model m-hf rise">
+          <h3>Hugging Face <small>tag: system-one</small></h3>
+          <p>Search the Hub from the model picker and add any repo tagged system-one. Laya fine-tunes load in your laya-serve by repo id. Other repos run on a server of their own.</p>
+          <ul class="repos">
+            <li>2nugu/laya-ko<span>Korean, runs on laya-serve</span></li>
+            <li>convaiinnovations/laya-multilingual<span>runs on laya-serve</span></li>
+            <li>nace-ai/drex-v2.0<span>own server</span></li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section hair" id="limits">
+    <div class="wrap limits">
+      <div>
+        <h2>Know the limits before you run it</h2>
+        <p class="sub">IntelligiXL is a single-user tool for your own machine. These are the things it does not do.</p>
+      </div>
+      <dl>
+        <div class="rise">
+          <dt><svg class="icon"><use href="#i-warning-circle"/></svg>Confidence is not correctness</dt>
+          <dd>It measures how concentrated the model's answer is. A confident wrong label can pass the threshold, so check a sample with known answers first.</dd>
+        </div>
+        <div class="rise">
+          <dt><svg class="icon"><use href="#i-lock-simple"/></svg>There is no login</dt>
+          <dd>Anyone who can reach the app can read the data and spend your API credits. It binds to 127.0.0.1 by default. Put an authenticating proxy in front before exposing it.</dd>
+        </div>
+        <div class="rise">
+          <dt><svg class="icon"><use href="#i-rows"/></svg>About 10,000 rows per dataset</dt>
+          <dd>The grid loads a whole dataset into the browser. Uploads are capped at 20 MiB, and files are stored on local disk.</dd>
+        </div>
+        <div class="rise">
+          <dt><svg class="icon"><use href="#i-user-focus"/></svg>Rows leave for the model you pick</dt>
+          <dd>Jev sends the selected columns to TypeSafe. Laya, Kev and Hugging Face models send them to the server you configure. Use only data you may share with that provider.</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="section hair" id="start">
+    <div class="wrap start">
+      <div>
+        <h2>Two commands after you clone</h2>
+        <p class="sub">Setup installs dependencies, starts Postgres and Redis in Docker, migrates and seeds the database. Running it again is safe.</p>
+        <div class="reqs"><span class="tag">Node 22.12+ or 24+</span><span class="tag">pnpm</span><span class="tag">Docker</span></div>
+        <ol class="then">
+          <li><span>Open <b>Settings</b> and paste a TypeSafe API key, or connect a Laya server</span></li>
+          <li><span>Upload <code>samples/sample_crashes.csv</code> or a file of your own</span></li>
+          <li><span>Click <b>Add Smart Column</b></span></li>
+        </ol>
+      </div>
+      <div class="term rise">
+        <div class="term-head"><span>Terminal</span>
+          <button class="copy" id="copy" data-copy="git clone https://github.com/gauravfs-14/intelligiXL.git
+cd intelligiXL
+make setup
+make dev"><svg class="icon"><use href="#i-copy"/></svg><span>Copy</span></button>
+        </div>
+<pre><span class="p">$ </span>git clone https://github.com/gauravfs-14/intelligiXL.git
+<span class="p">$ </span>cd intelligiXL
+<span class="p">$ </span>make setup
+<span class="p">$ </span>make dev
+<span class="c"># web on http://localhost:3000 plus the worker</span>
+<span class="c"># stop both with</span> <kbd>Ctrl</kbd> <kbd>C</kbd></pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <a class="brand" href="#top">
+        <svg viewBox="0 -10 222 196" aria-hidden="true">
+          <rect x="0" y="30" width="44" height="44" rx="10" fill="currentColor"/>
+          <rect x="0" y="86" width="44" height="44" rx="10" fill="currentColor"/>
+          <rect x="0" y="142" width="44" height="44" rx="10" fill="currentColor"/>
+          <rect x="56" y="30" width="44" height="44" rx="22" fill="#C6F432"/>
+          <rect x="56" y="86" width="44" height="44" rx="10" fill="#C6F432" opacity="0.7"/>
+          <rect x="56" y="142" width="44" height="44" rx="10" fill="#C6F432" opacity="0.4"/>
+          <rect x="122" y="10" width="44" height="176" rx="22" fill="#C6F432"/>
+          <rect x="178" y="-10" width="44" height="196" rx="22" fill="#C6F432"/>
+        </svg>
+        <span>Intelligi<span class="xl">XL</span></span>
+      </a>
+      <p>Made by <a href="https://gaurabchhetri.com.np">Gaurab Chhetri</a>. Source-available under <a href="https://github.com/gauravfs-14/intelligiXL/blob/main/LICENSE">PolyForm Noncommercial 1.0.0</a>. Commercial use needs separate permission.</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="https://github.com/gauravfs-14/intelligiXL">GitHub</a>
+      <a href="https://github.com/gauravfs-14/intelligiXL/tree/main/docs">Docs</a>
+      <a href="https://github.com/gauravfs-14/intelligiXL/blob/main/LICENSE">License</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="assets/site.js" defer></script>
+</body>
+</html>
