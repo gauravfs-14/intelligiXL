@@ -1,10 +1,44 @@
 # IntelligiXL
 
+Local AI annotation workbench by [Gaurab Chhetri](https://gaurabchhetri.com.np).
+Source-available under [PolyForm Noncommercial 1.0.0](LICENSE), with required
+[attribution](NOTICE). Commercial use requires separate permission.
+
 A spreadsheet workbench that answers questions about each row using AI models. Import a dataset, define a **Smart Column** (a question plus the possible answers), and a System One model labels every row with a probability for each answer and a confidence score. Low-confidence rows go to a human review queue.
 
 Supported models: [Jev](https://docs.typesafe.ai) (hosted by TypeSafe), [Laya](https://github.com/NandhaKishorM/laya) and [Kev](https://github.com/jaredpalmer/kev) 0.8B–27B (open weights, self-hosted), and any System One model on the [Hugging Face Hub](https://huggingface.co/models?other=system-one) (repos tagged `system-one`), added from the model picker.
 
 It's also a research instrument for **budgeted review**: given a machine-labeled dataset and budget for B human checks, which B records should people see? The Review page implements the strategies, and the Evaluation Lab measures them against known answers with simulated review and paired bootstrap statistics. See [docs/research.md](docs/research.md).
+
+**On this page:** [Screenshots](#screenshots) · [Features](#features) · [Quick start](#quick-start) · [Configuration](#configuration) · [Verification](docs/testing.md) · [License](#license-and-attribution)
+
+## Screenshots
+
+> [!NOTE]
+> These screenshots show the running application with synthetic road-safety
+> records and illustrative predictions. They do not report model performance
+> or contain private research data.
+
+### Data workbench
+
+Explore source records alongside Smart Column labels, confidence scores, and
+review flags. Search, filter, and export from the same view.
+
+![Data workbench showing source records, incident labels, confidence scores, and review flags](docs/screenshots/data-workbench.png)
+
+### Human review
+
+Inspect the source text and the model's label distribution, then confirm,
+correct, or skip a prediction. Human decisions remain separate from model outputs.
+
+![Human review queue showing a low-confidence prediction and confirm, correct, and skip controls](docs/screenshots/review-queue.png)
+
+### Label insights
+
+View label distributions for each Smart Column and compare columns with a
+cross-tabulation. Filter the view by confidence.
+
+![Insights showing label distribution charts and a comparison between incident type and injury reports](docs/screenshots/insights.png)
 
 ## Features
 
@@ -25,7 +59,7 @@ It's also a research instrument for **budgeted review**: given a machine-labeled
 
 ## Quick start
 
-Requirements: Node 20+, pnpm (`corepack enable`), Docker.
+Requirements: Node 22.12+ or Node 24+, pnpm (`corepack enable`), Docker.
 
 ```bash
 make setup      # install deps, create .env, start Postgres + Redis, migrate, seed
@@ -86,6 +120,15 @@ Details: [docs/configuration.md](docs/configuration.md).
 
 There is **no authentication**. Anyone who can reach the app can read your data, spend your API credits and change the settings. Run it locally, or put an authenticating proxy in front of it before exposing it.
 
+Host start commands and Docker-published ports bind to `127.0.0.1` by default.
+Uploads are limited to 20 MiB. Jev sends selected row fields to TypeSafe's hosted
+service; Laya sends them to the server you configure. Use only datasets you are
+permitted to share with that provider.
+
+Confidence measures the concentration of a model's output distribution. It is
+not a validated probability that a label is correct. A confident wrong label
+can bypass a review threshold; evaluate on representative labeled examples.
+
 ## Documentation
 
 - [docs/configuration.md](docs/configuration.md): environment variables, the Settings page, secret encryption
@@ -93,6 +136,7 @@ There is **no authentication**. Anyone who can reach the app can read your data,
 - [docs/research.md](docs/research.md): review strategies (CARS), metrics, statistics, the Evaluation Lab and the study runner
 - [docs/deployment.md](docs/deployment.md): Docker Compose, running on a host, volumes, backups, updating
 - [docs/architecture.md](docs/architecture.md): processes, request flow, data model, code layout
+- [docs/testing.md](docs/testing.md): unit checks and the API/worker integration workflow
 
 ## Stack
 
@@ -103,3 +147,15 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Prisma 7 + Postgr
 - Single user and no auth. A seeded local user owns everything.
 - Files are stored on local disk. S3 needs an implementation of `StorageAdapter` (`src/lib/storage`).
 - The grid loads a whole dataset into the browser. It's intended for up to about 10k rows.
+
+## License and attribution
+
+Copyright (c) 2026 Gaurab Chhetri. Noncommercial use, modification, and
+redistribution are permitted under [PolyForm Noncommercial 1.0.0](LICENSE).
+Redistributed copies must retain the `Required Notice:` attribution lines in
+[NOTICE](NOTICE) and the license terms or their URL. For commercial or business
+use outside the license's permitted purposes, contact
+[contact@gaurabchhetri.com.np](mailto:contact@gaurabchhetri.com.np).
+
+This is a source-available noncommercial license, not an OSI-approved open-source
+license. Third-party components, datasets, and models retain their own licenses.
