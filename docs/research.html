@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Research · IntelligiXL docs</title>
+  <meta name="description" content="Review strategies, metrics, statistics, the Evaluation Lab and the study runner">
+  <meta name="theme-color" content="#141415" id="theme-color">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/site.css">
+  <script>
+    (function () {
+      var d = document.documentElement;
+      d.classList.add("js");
+      try { var t = localStorage.getItem("theme"); if (t === "light" || t === "dark") d.dataset.theme = t; } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="docs-page">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-sun" viewBox="0 0 256 256"><path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"/></symbol>
+<symbol id="i-monitor" viewBox="0 0 256 256"><path d="M208,40H48A24,24,0,0,0,24,64V176a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V64A24,24,0,0,0,208,40Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H208a8,8,0,0,1,8,8Zm-48,48a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,224Z"/></symbol>
+<symbol id="i-moon" viewBox="0 0 256 256"><path d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z"/></symbol>
+<symbol id="i-arrow-right" viewBox="0 0 256 256"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></symbol>
+<symbol id="i-check" viewBox="0 0 256 256"><path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"/></symbol>
+<symbol id="i-columns-plus-right" viewBox="0 0 256 256"><path d="M80,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H80a16,16,0,0,0,16-16V48A16,16,0,0,0,80,32Zm0,176H56V48H80ZM152,32H128a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16V48A16,16,0,0,0,152,32Zm0,176H128V48h24Zm96-80a8,8,0,0,1-8,8H224v16a8,8,0,0,1-16,0V136H192a8,8,0,0,1,0-16h16V104a8,8,0,0,1,16,0v16h16A8,8,0,0,1,248,128Z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 256 256"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></symbol>
+<symbol id="i-flag" viewBox="0 0 256 256"><path d="M42.76,50A8,8,0,0,0,40,56V224a8,8,0,0,0,16,0V179.77c26.79-21.16,49.87-9.75,76.45,3.41,16.4,8.11,34.06,16.85,53,16.85,13.93,0,28.54-4.75,43.82-18a8,8,0,0,0,2.76-6V56A8,8,0,0,0,218.76,50c-28,24.23-51.72,12.49-79.21-1.12C111.07,34.76,78.78,18.79,42.76,50ZM216,172.25c-26.79,21.16-49.87,9.74-76.45-3.41-25-12.35-52.81-26.13-83.55-8.4V59.79c26.79-21.16,49.87-9.75,76.45,3.4,25,12.35,52.82,26.13,83.55,8.4Z"/></symbol>
+<symbol id="i-github-logo" viewBox="0 0 256 256"><path d="M208.31,75.68A59.78,59.78,0,0,0,202.93,28,8,8,0,0,0,196,24a59.75,59.75,0,0,0-48,24H124A59.75,59.75,0,0,0,76,24a8,8,0,0,0-6.93,4,59.78,59.78,0,0,0-5.38,47.68A58.14,58.14,0,0,0,56,104v8a56.06,56.06,0,0,0,48.44,55.47A39.8,39.8,0,0,0,96,192v8H72a24,24,0,0,1-24-24A40,40,0,0,0,8,136a8,8,0,0,0,0,16,24,24,0,0,1,24,24,40,40,0,0,0,40,40H96v16a8,8,0,0,0,16,0V192a24,24,0,0,1,48,0v40a8,8,0,0,0,16,0V192a39.8,39.8,0,0,0-8.44-24.53A56.06,56.06,0,0,0,216,112v-8A58.14,58.14,0,0,0,208.31,75.68ZM200,112a40,40,0,0,1-40,40H112a40,40,0,0,1-40-40v-8a41.74,41.74,0,0,1,6.9-22.48A8,8,0,0,0,80,73.83a43.81,43.81,0,0,1,.79-33.58,43.88,43.88,0,0,1,32.32,20.06A8,8,0,0,0,119.82,64h32.35a8,8,0,0,0,6.74-3.69,43.87,43.87,0,0,1,32.32-20.06A43.81,43.81,0,0,1,192,73.83a8.09,8.09,0,0,0,1,7.65A41.72,41.72,0,0,1,200,104Z"/></symbol>
+<symbol id="i-list" viewBox="0 0 256 256"><path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z"/></symbol>
+<symbol id="i-lock-simple" viewBox="0 0 256 256"><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z"/></symbol>
+<symbol id="i-pencil-simple" viewBox="0 0 256 256"><path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"/></symbol>
+<symbol id="i-play" viewBox="0 0 256 256"><path d="M232.4,114.49,88.32,26.35a16,16,0,0,0-16.2-.3A15.86,15.86,0,0,0,64,39.87V216.13A15.94,15.94,0,0,0,80,232a16.07,16.07,0,0,0,8.36-2.35L232.4,141.51a15.81,15.81,0,0,0,0-27ZM80,215.94V40l143.83,88Z"/></symbol>
+<symbol id="i-rows" viewBox="0 0 256 256"><path d="M208,136H48a16,16,0,0,0-16,16v40a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V152A16,16,0,0,0,208,136Zm0,56H48V152H208v40Zm0-144H48A16,16,0,0,0,32,64v40a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V64A16,16,0,0,0,208,48Zm0,56H48V64H208v40Z"/></symbol>
+<symbol id="i-skip-forward" viewBox="0 0 256 256"><path d="M200,32a8,8,0,0,0-8,8v69.23L72.43,34.45A15.95,15.95,0,0,0,48,47.88V208.12a16,16,0,0,0,24.43,13.43L192,146.77V216a8,8,0,0,0,16,0V40A8,8,0,0,0,200,32ZM64,207.93V48.05l127.84,80Z"/></symbol>
+<symbol id="i-upload-simple" viewBox="0 0 256 256"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0ZM93.66,77.66,120,51.31V144a8,8,0,0,0,16,0V51.31l26.34,26.35a8,8,0,0,0,11.32-11.32l-40-40a8,8,0,0,0-11.32,0l-40,40A8,8,0,0,0,93.66,77.66Z"/></symbol>
+<symbol id="i-user-focus" viewBox="0 0 256 256"><path d="M224,40V76a8,8,0,0,1-16,0V48H180a8,8,0,0,1,0-16h36A8,8,0,0,1,224,40Zm-8,132a8,8,0,0,0-8,8v28H180a8,8,0,0,0,0,16h36a8,8,0,0,0,8-8V180A8,8,0,0,0,216,172ZM76,208H48V180a8,8,0,0,0-16,0v36a8,8,0,0,0,8,8H76a8,8,0,0,0,0-16ZM40,84a8,8,0,0,0,8-8V48H76a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8V76A8,8,0,0,0,40,84Zm136,92a8,8,0,0,1-6.41-3.19,52,52,0,0,0-83.2,0,8,8,0,1,1-12.8-9.62A67.94,67.94,0,0,1,101,141.51a40,40,0,1,1,53.94,0,67.94,67.94,0,0,1,27.43,21.68A8,8,0,0,1,176,176Zm-48-40a24,24,0,1,0-24-24A24,24,0,0,0,128,136Z"/></symbol>
+<symbol id="i-warning-circle" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"/></symbol>
+<symbol id="i-x" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></symbol>
+</svg>
+<a class="skip" href="#doc">Skip to content</a>
+<header class="nav" id="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="../" aria-label="IntelligiXL home">
+      <svg viewBox="0 -10 222 196" aria-hidden="true">
+        <rect x="0" y="30" width="44" height="44" rx="10" fill="currentColor"/>
+        <rect x="0" y="86" width="44" height="44" rx="10" fill="currentColor"/>
+        <rect x="0" y="142" width="44" height="44" rx="10" fill="currentColor"/>
+        <rect x="56" y="30" width="44" height="44" rx="22" fill="#C6F432"/>
+        <rect x="56" y="86" width="44" height="44" rx="10" fill="#C6F432" opacity="0.7"/>
+        <rect x="56" y="142" width="44" height="44" rx="10" fill="#C6F432" opacity="0.4"/>
+        <rect x="122" y="10" width="44" height="176" rx="22" fill="#C6F432"/>
+        <rect x="178" y="-10" width="44" height="196" rx="22" fill="#C6F432"/>
+      </svg>
+      <span>Intelligi<span class="xl">XL</span></span>
+    </a>
+    <nav class="nav-links" id="nav-links" aria-label="Sections">
+      <a href="../#how">How it works</a>
+      <a href="../#review">Review</a>
+      <a href="../#screens">Screens</a>
+      <a href="../#models">Models</a>
+      <a href="../#limits">Limits</a>
+      <a href="../#start">Quick start</a>
+      <a href="./" aria-current="page">Docs</a>
+    </nav>
+    <a class="btn btn-secondary btn-sm" href="https://github.com/gauravfs-14/intelligiXL">
+      <svg class="icon"><use href="#i-github-logo"/></svg>View on GitHub
+    </a>
+    <button class="nav-menu" id="nav-menu" aria-expanded="false" aria-controls="nav-links" aria-label="Menu">
+      <svg class="icon icon-18"><use href="#i-list"/></svg>
+    </button>
+  </div>
+</header>
+<div id="top"></div>
+<div class="wrap docs">
+  <aside class="docs-nav" aria-label="Documentation">
+    <p>Documentation</p>
+    <nav>
+        <a href="./">Getting started</a>
+        <a href="configuration.html">Configuration</a>
+        <a href="models.html">Models</a>
+        <a href="research.html" aria-current="page">Research</a>
+        <a href="deployment.html">Deployment</a>
+        <a href="architecture.html">Architecture</a>
+        <a href="testing.html">Verification</a>
+    </nav>
+  </aside>
+  <main id="doc" class="doc">
+    <article class="prose">
+<h1>Budgeted review and the Evaluation Lab</h1>
+<p>IntelligiXL treats review as a budget problem. A model has labeled N records and a person can check B ≪ N of them: which B? This page defines exactly what the app and the research CLI compute, so a paper can cite it and a reader can check the code against it. Everything here lives in <a href="https://github.com/gauravfs-14/intelligiXL/blob/main/src/lib/review-selection"><code>src/lib/review-selection/</code></a>, is pure TypeScript, and is unit-tested (<code>pnpm test</code>).</p>
+<h2 id="the-setting"><a class="anchor" href="#the-setting" aria-label="Link to this section">#</a>The setting</h2>
+<p>Each record <em>i</em> has an annotation ŷᵢ from the <strong>primary</strong> annotator, that annotator&#39;s distribution <em>p</em>ᵢ over the K labels, and optionally distributions <em>q</em>ᵢ⁽¹⁾…<em>q</em>ᵢ⁽ᴹ⁻¹⁾ from <strong>peer</strong> annotators that answered the same question on the same row (comparison runs). A strategy picks a set S, |S| ≤ B, without seeing gold labels.</p>
+<p>In simulated review the gold label plays a perfect reviewer: every selected record whose annotation is wrong is corrected, and every other record keeps its machine label. That isolates selection quality from reviewer error. This is an offline oracle simulation, not a human study.</p>
+<p>This is not active learning. Nothing is retrained. The target is the number of annotation errors corrected under budget B, not the future accuracy of a model.</p>
+<h2 id="signals"><a class="anchor" href="#signals" aria-label="Link to this section">#</a>Signals</h2>
+<p>All signals are in [0, 1], and higher means more likely wrong. Logs are base 2.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Definition</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Least confidence</td>
+<td>1 − p(ŷ). For Choice columns this equals 1 − max p. For Rating columns ŷ is the level nearest the expected score, which need not be the mode.</td>
+</tr>
+<tr>
+<td>Margin</td>
+<td>1 − (p₍₁₎ − p₍₂₎)</td>
+</tr>
+<tr>
+<td>Entropy</td>
+<td>H(p) / log₂ K</td>
+</tr>
+<tr>
+<td>IntelligiXL confidence</td>
+<td>c = (K·p_max − 1)/(K − 1). Ranked ascending. For a fixed K this is an affine map of p_max, so <strong>it produces exactly the same ranking as least confidence within a column</strong>. Report it as identical, not as a separate baseline.</td>
+</tr>
+<tr>
+<td>Label dissent</td>
+<td>Share of peers whose argmax ≠ ŷ</td>
+</tr>
+<tr>
+<td>JSD</td>
+<td>Generalized Jensen-Shannon divergence over all M distributions: [H(p̄) − (1/M)Σ H(pₘ)] / log₂ min(M, K). Equals the ordinary JSD for M = 2.</td>
+</tr>
+<tr>
+<td>Committee risk</td>
+<td>1 − p̄(ŷ), where p̄ = (1/M)Σₘ pₘ is the equal-weight mixture of every annotator&#39;s distribution. This is the committee&#39;s probability that the annotation is wrong. With no peers it reduces exactly to least confidence.</td>
+</tr>
+</tbody></table></div>
+<h2 id="strategies"><a class="anchor" href="#strategies" aria-label="Link to this section">#</a>Strategies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>id</th>
+<th>Strategy</th>
+<th>Nested*</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>random</code></td>
+<td>Random</td>
+<td>✓</td>
+<td>Seeded</td>
+</tr>
+<tr>
+<td><code>least-confidence</code></td>
+<td>Least confidence</td>
+<td>✓</td>
+<td></td>
+</tr>
+<tr>
+<td><code>margin</code></td>
+<td>Smallest margin</td>
+<td>✓</td>
+<td></td>
+</tr>
+<tr>
+<td><code>entropy</code></td>
+<td>Highest entropy</td>
+<td>✓</td>
+<td></td>
+</tr>
+<tr>
+<td><code>confidence</code></td>
+<td>IntelligiXL confidence</td>
+<td>✓</td>
+<td>Rank-equivalent to least confidence</td>
+</tr>
+<tr>
+<td><code>label-disagreement</code></td>
+<td>Label disagreement</td>
+<td>✓</td>
+<td>Ties broken by least confidence</td>
+</tr>
+<tr>
+<td><code>jsd</code></td>
+<td>Jensen-Shannon disagreement</td>
+<td>✓</td>
+<td></td>
+</tr>
+<tr>
+<td><code>committee-risk</code></td>
+<td>Committee risk</td>
+<td>✓</td>
+<td>CARS with neither diversity nor quotas</td>
+</tr>
+<tr>
+<td><code>kcenter</code></td>
+<td>Diversity only</td>
+<td>✓</td>
+<td>Greedy k-center over embeddings, seeded start</td>
+</tr>
+<tr>
+<td><code>entropy-kcenter</code></td>
+<td>Uncertainty + diversity</td>
+<td></td>
+<td>Top 3B by entropy, then k-center</td>
+</tr>
+<tr>
+<td><code>cars</code></td>
+<td><strong>CARS</strong></td>
+<td></td>
+<td>Proposed method, below</td>
+</tr>
+<tr>
+<td><code>cars-s</code></td>
+<td>CARS-S</td>
+<td></td>
+<td>Single-model risk (least confidence)</td>
+</tr>
+<tr>
+<td><code>cars-no-diversity</code></td>
+<td>CARS − diversity</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>cars-no-quota</code></td>
+<td>CARS − class quotas</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>cars-fixed-gamma</code></td>
+<td>CARS − budget adaptation</td>
+<td></td>
+<td>Constant γ = 0.25</td>
+</tr>
+<tr>
+<td><code>cars-blend</code></td>
+<td>CARS (λ-blend)</td>
+<td></td>
+<td>Risk λ·LC + (1 − λ)·JSD, λ = 0.5</td>
+</tr>
+</tbody></table></div>
+<p>*Nested: the selection at budget B is a prefix of the selection at any larger budget. For these strategies one ranking serves every budget. The others are rerun per budget, so their curves need not be monotone.</p>
+<p>Ties always break by higher least confidence and then by earlier row, so every deterministic strategy is fully deterministic.</p>
+<h3 id="cars-consensus-aware-review-selection"><a class="anchor" href="#cars-consensus-aware-review-selection" aria-label="Link to this section">#</a>CARS: Consensus-Aware Review Selection</h3>
+<p>CARS has three stages that are defined separately and ablated separately:</p>
+<ol>
+<li><p><strong>Error risk.</strong> Eᵢ = 1 − p̄ᵢ(ŷᵢ), the committee risk. It has no tuned weights, and it degrades gracefully: with one annotator it is least confidence (CARS-S).</p>
+</li>
+<li><p><strong>Class quotas.</strong> The budget is split across predicted classes c in proportion to each class&#39;s risk mass Rc = Σ_{ŷᵢ=c} Eᵢ, its expected number of errors. First every class gets <code>minPerClass</code> (default 1) reviews, riskiest classes first, while the budget lasts. Then the remainder is split proportionally, capped at class size and water-filled, with largest-remainder rounding. Quotas sum to exactly min(B, N) and are hard limits.</p>
+</li>
+<li><p><strong>Budget-adaptive diversity.</strong> A greedy pass maximizes</p>
+<p>scoreᵢ = Eᵢ + γ(B) · min(1, d(i, S)/δ̄), with γ(B) = γ_max · B/N (γ_max = 1)</p>
+<p>Here d is the cosine distance of unit sentence embeddings rescaled to [0, 1], d(i, S) is the distance to the nearest already-selected record, and δ̄ is the mean distance of 2,000 fixed-seed random pairs. δ̄ makes γ mean the same thing for any encoder or dataset. At small budgets the selection is almost purely risk-driven, and coverage matters more as the budget grows.</p>
+</li>
+</ol>
+<p>Because d(i, S) can only shrink as S grows, a stale score is always an upper bound. The implementation is therefore an exact lazy greedy. A test checks it against the naive O(B·N) greedy.</p>
+<p>Every selected record carries its reasons: which signals were high, which peer disagreed and with what label, and whether only diversity or a quota justified the pick. The Review page shows them.</p>
+<h2 id="metrics"><a class="anchor" href="#metrics" aria-label="Link to this section">#</a>Metrics</h2>
+<p>With E the set of annotation errors and S_B the records reviewed at budget B:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Definition</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>ER@B (error recall)</td>
+<td>|S_B ∩ E| / |E|</td>
+</tr>
+<tr>
+<td>Review precision</td>
+<td>|S_B ∩ E| / |S_B|</td>
+</tr>
+<tr>
+<td>Post-review accuracy</td>
+<td>(N − |E| + |S_B ∩ E|) / N</td>
+</tr>
+<tr>
+<td>HPEC</td>
+<td>|S_B| / |S_B ∩ E|: human reviews per error corrected</td>
+</tr>
+<tr>
+<td>Macro ER@B</td>
+<td>Mean over gold classes with errors of per-class ER</td>
+</tr>
+<tr>
+<td>AUEDC</td>
+<td>Trapezoid area under (budget, ER) from the origin over the budget grid, divided by the grid span. It reads as mean ER over the grid. Compare methods on the same grid only.</td>
+</tr>
+<tr>
+<td>nAUEDC</td>
+<td>(AUEDC − AUEDC_random)/(AUEDC_oracle − AUEDC_random), with random ER(b) = b and oracle ER(b) = min(1, b/ε). 0 = random, 1 = perfect. It&#39;s comparable across datasets whose error rate ε differs.</td>
+</tr>
+<tr>
+<td>Error-detection AUROC / AP</td>
+<td>Of the strategy&#39;s per-record risk score, where one exists. Budget-free.</td>
+</tr>
+</tbody></table></div>
+<p>Annotation quality per annotator: accuracy, macro-F1, top-label ECE (15 equal-width bins), multi-class Brier Σₖ(pₖ − yₖ)² ∈ [0, 2], and NLL in nats with p floored at 1e-12. Agreement between annotators: raw agreement, Cohen&#39;s κ, mean JSD, accuracy when they agree, the share of disagreements where at least one annotator is right, and how often joint errors are the same wrong label.</p>
+<h3 id="uncertainty"><a class="anchor" href="#uncertainty" aria-label="Link to this section">#</a>Uncertainty</h3>
+<ul>
+<li>Stochastic strategies (random, k-center) run over <code>seeds</code> seeds (default 5). Their curves are the mean, and the per-budget standard deviation across seeds is reported.</li>
+<li>95% CIs are percentile bootstraps over records (default 1,000 resamples) with each selection held fixed. For stochastic strategies the statistic is the mean over seeds within each resample.</li>
+<li>Comparisons to the baseline are <strong>paired</strong>: every strategy is scored on the same resamples, and the tables report Δ, its 95% CI and a two-sided bootstrap p-value. The LaTeX export marks a cell † when the Δ CI excludes 0.</li>
+<li>Budgets are fractions of the scored records. The realized count is round(b·N), with a minimum of 1.</li>
+</ul>
+<h2 id="running-studies"><a class="anchor" href="#running-studies" aria-label="Link to this section">#</a>Running studies</h2>
+<h3 id="in-the-app"><a class="anchor" href="#in-the-app" aria-label="Link to this section">#</a>In the app</h3>
+<ol>
+<li><strong>Import.</strong> Upload a file with a label column, or <strong>Upload dataset → From Hugging Face</strong>. Presets: SST-2, AG News, TREC, DBpedia-14, Banking77 and Emotion. Imports are seeded and stratified. Banking77 takes a label subset for K-cardinality studies.</li>
+<li><strong>Annotate.</strong> Create the Smart Column (a preset does it for you, with the reference column set) and generate it.</li>
+<li><strong>Evaluate → Setup.</strong> Pick the reference column and map any values that don&#39;t match an option. Add comparison models with <strong>Run on all rows</strong>. Compute embeddings.</li>
+<li><strong>Evaluate → Review experiments.</strong> Choose the annotator under review, its peers, the strategies, budgets, seeds and resamples. Results are saved, and can be exported as CSV (one row per strategy × budget), JSON (everything), or a booktabs LaTeX table.</li>
+<li><strong>Review.</strong> The same strategies build real review queues for real people. Plans are frozen, so the order doesn&#39;t change mid-review, and they record the strategy, parameters and models that chose each row.</li>
+</ol>
+<h3 id="headless-pnpm-research"><a class="anchor" href="#headless-pnpm-research" aria-label="Link to this section">#</a>Headless: <code>pnpm research</code></h3>
+<pre><code class="language-bash">pnpm research research/study.example.json
+pnpm research research/study.example.json --only trec,banking77-k10
+pnpm research research/study.example.json --analyze-only
+</code></pre>
+<p>A study file lists datasets (presets, with <code>limit</code>, <code>seed</code>, and <code>k</code> or <code>labelSubset</code>), annotators (<code>provider</code>, <code>model</code>, optional run <code>settings</code>), which annotators take a turn as primary, the encoder, strategies, budgets, seeds and resamples. The runner imports, annotates every row with every model, embeds, and simulates. Each step is idempotent: rerunning pays only for what&#39;s missing. It uses the same library code as the app and writes into a workspace named after the study, so every run can also be opened in Evaluate.</p>
+<p>Output (<code>research/results/&lt;study&gt;/</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>summary.md</code></td>
+<td>nAUEDC per strategy per run, and mean rank across runs</td>
+</tr>
+<tr>
+<td><code>curves.csv</code></td>
+<td>Every strategy × budget × run with CIs, Δ vs baseline, AUEDC, AUROC</td>
+</tr>
+<tr>
+<td><code>quality.csv</code></td>
+<td>Accuracy, macro-F1, ECE, Brier and NLL per annotator per dataset</td>
+</tr>
+<tr>
+<td><code>&lt;dataset&gt;.&lt;model&gt;.json</code> / <code>.tex</code></td>
+<td>Full simulation / LaTeX table per run</td>
+</tr>
+<tr>
+<td><code>&lt;dataset&gt;.rows.csv</code></td>
+<td>Per-row gold, and each model&#39;s label, p(label) and full distribution</td>
+</tr>
+<tr>
+<td><code>&lt;dataset&gt;.quality.json</code></td>
+<td>Confusion matrices, reliability bins, pairwise agreement</td>
+</tr>
+</tbody></table></div>
+<p><code>research/smoke.json</code> is a two-minute end-to-end check on local models.</p>
+<h2 id="things-a-reviewer-will-ask-about"><a class="anchor" href="#things-a-reviewer-will-ask-about" aria-label="Link to this section">#</a>Things a reviewer will ask about</h2>
+<ul>
+<li><strong>Contamination.</strong> Kev&#39;s documented training mix includes Banking77, AG News, TREC, DBpedia-14, SST-5 (the same sentences as SST-2), IMDB, Yelp, BoolQ, MNLI and Amazon reviews. Its scores on those sources can be inflated, and its errors there are unlikely to be typical. The importer warns on each affected preset. Emotion (<code>dair-ai/emotion</code>) is not in Kev&#39;s documented data. Jev&#39;s and Laya&#39;s training data are unknown.</li>
+<li><strong>Peer reliability.</strong> Committee risk weighs every annotator equally. A peer much weaker than the primary adds noise. In early runs, disagreement signals helped most when the peer was the stronger model. Report results for each primary × peer pairing, not only pooled.</li>
+<li><strong>Laya and many labels.</strong> Laya fits every option into one token window and shortens option text past about 20 options. With far more it can reject the question (HTTP 422). Check coverage on Banking77 before including Laya there.</li>
+<li><strong>Oracle reviewer.</strong> Human reviewers make mistakes. The simulation deliberately removes that source of variance.</li>
+</ul>
+<h2 id="code-map"><a class="anchor" href="#code-map" aria-label="Link to this section">#</a>Code map</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Path</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>src/lib/review-selection/math.ts</code></td>
+<td>Entropy, KL, JSD, seeded RNG, geometry</td>
+</tr>
+<tr>
+<td><code>src/lib/review-selection/signals.ts</code></td>
+<td>Per-record signals and reasons</td>
+</tr>
+<tr>
+<td><code>src/lib/review-selection/strategies.ts</code></td>
+<td>Strategy registry, CARS, quota allocation</td>
+</tr>
+<tr>
+<td><code>src/lib/review-selection/metrics.ts</code></td>
+<td>Curve metrics, AUEDC, AUROC, quality, κ, bootstrap</td>
+</tr>
+<tr>
+<td><code>src/lib/review-selection/simulate.ts</code></td>
+<td>Strategy × budget × seed simulation with paired CIs</td>
+</tr>
+<tr>
+<td><code>src/lib/review-selection/load.ts</code></td>
+<td>Loads a column&#39;s annotators, gold and embeddings from the DB</td>
+</tr>
+<tr>
+<td><code>src/lib/evaluation/</code></td>
+<td>Quality summaries, experiment runner, CSV/LaTeX export</td>
+</tr>
+<tr>
+<td><code>src/lib/embeddings/</code></td>
+<td>MiniLM (transformers.js, ONNX) and hashed TF-IDF encoders</td>
+</tr>
+<tr>
+<td><code>src/lib/huggingface/</code></td>
+<td>Hub import and benchmark presets</td>
+</tr>
+<tr>
+<td><code>scripts/research/run.ts</code></td>
+<td>Headless study runner</td>
+</tr>
+</tbody></table></div>
+
+    </article>
+    <p class="doc-source"><a href="https://github.com/gauravfs-14/intelligiXL/blob/main/docs/research.md">Edit docs/research.md on GitHub</a></p>
+    <nav class="pager" aria-label="Pages">
+        <a href="models.html"><span>Previous</span>Models</a>
+        <a class="next" href="deployment.html"><span>Next</span>Deployment</a>
+      </nav>
+  </main>
+  <nav class="toc" aria-label="On this page"><p>On this page</p><a href="#the-setting">The setting</a><a href="#signals">Signals</a><a href="#strategies">Strategies</a><a href="#metrics">Metrics</a><a href="#running-studies">Running studies</a><a href="#things-a-reviewer-will-ask-about">Things a reviewer will ask about</a><a href="#code-map">Code map</a></nav>
+</div>
+<footer>
+  <div class="wrap foot">
+    <div>
+      <a class="brand" href="../">
+        <svg viewBox="0 -10 222 196" aria-hidden="true">
+          <rect x="0" y="30" width="44" height="44" rx="10" fill="currentColor"/>
+          <rect x="0" y="86" width="44" height="44" rx="10" fill="currentColor"/>
+          <rect x="0" y="142" width="44" height="44" rx="10" fill="currentColor"/>
+          <rect x="56" y="30" width="44" height="44" rx="22" fill="#C6F432"/>
+          <rect x="56" y="86" width="44" height="44" rx="10" fill="#C6F432" opacity="0.7"/>
+          <rect x="56" y="142" width="44" height="44" rx="10" fill="#C6F432" opacity="0.4"/>
+          <rect x="122" y="10" width="44" height="176" rx="22" fill="#C6F432"/>
+          <rect x="178" y="-10" width="44" height="196" rx="22" fill="#C6F432"/>
+        </svg>
+        <span>Intelligi<span class="xl">XL</span></span>
+      </a>
+      <p>Made by <a href="https://gaurabchhetri.com.np">Gaurab Chhetri</a>. Source-available under <a href="https://github.com/gauravfs-14/intelligiXL/blob/main/LICENSE">PolyForm Noncommercial 1.0.0</a>. Commercial use needs separate permission.</p>
+    </div>
+    <div class="foot-end">
+    <nav aria-label="Footer">
+      <a href="https://github.com/gauravfs-14/intelligiXL">GitHub</a>
+      <a href="../docs/">Docs</a>
+      <a href="https://github.com/gauravfs-14/intelligiXL/blob/main/LICENSE">License</a>
+    </nav>
+    <div class="theme-switch" role="radiogroup" aria-label="Theme">
+      <button type="button" role="radio" data-theme-choice="system" aria-label="System theme" title="System"><svg class="icon" aria-hidden="true"><use href="#i-monitor"/></svg></button>
+      <button type="button" role="radio" data-theme-choice="light" aria-label="Light theme" title="Light"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg></button>
+      <button type="button" role="radio" data-theme-choice="dark" aria-label="Dark theme" title="Dark"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
+    </div>
+    </div>
+  </div>
+</footer>
+<script src="../assets/common.js" defer></script>
+</body>
+</html>

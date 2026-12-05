@@ -80,6 +80,7 @@
         <a href="./">Getting started</a>
         <a href="configuration.html" aria-current="page">Configuration</a>
         <a href="models.html">Models</a>
+        <a href="research.html">Research</a>
         <a href="deployment.html">Deployment</a>
         <a href="architecture.html">Architecture</a>
         <a href="testing.html">Verification</a>
@@ -153,6 +154,30 @@
 <td>None</td>
 <td>Docker only: the Laya URL as seen from the containers. See <a href="deployment.html#container-settings">Deployment</a>.</td>
 </tr>
+<tr>
+<td><code>KEV_0_8B_BASE_URL</code>, <code>KEV_4B_BASE_URL</code>, <code>KEV_9B_BASE_URL</code>, <code>KEV_27B_BASE_URL</code></td>
+<td>no</td>
+<td>None</td>
+<td>One kev.serve per Kev size, e.g. <code>http://localhost:8009</code>. Can be set on the Settings page.</td>
+</tr>
+<tr>
+<td><code>KEV_API_KEY</code></td>
+<td>no</td>
+<td>None</td>
+<td>Only if the Kev servers were started with <code>KEV_API_KEY</code>. Shared by every size.</td>
+</tr>
+<tr>
+<td><code>DOCKER_KEV_0_8B_BASE_URL</code> … <code>DOCKER_KEV_27B_BASE_URL</code></td>
+<td>no</td>
+<td>None</td>
+<td>Docker only: Kev URLs as seen from the containers, e.g. <code>http://host.docker.internal:8009</code>.</td>
+</tr>
+<tr>
+<td><code>HF_TOKEN</code></td>
+<td>no</td>
+<td>None</td>
+<td>Hugging Face token for adding System One models from the Hub: raises the anonymous rate limit and allows gated or private repos. See <a href="models.html#hugging-face-models">Models</a>.</td>
+</tr>
 </tbody></table></div>
 <p>* You need at least one provider (Jev or Laya) configured to generate Smart Columns. The app starts and runs without either.</p>
 <p><code>.env.example</code> lists all of them. <code>make setup</code> copies it to <code>.env</code> if <code>.env</code> doesn&#39;t exist, and never overwrites an existing one.</p>
@@ -162,6 +187,8 @@
 <li>TypeSafe API key</li>
 <li>Laya server URL</li>
 <li>Laya API key</li>
+<li>Kev server URLs and API key</li>
+<li>System One models added from Hugging Face, each with its server URL (see <a href="models.html#hugging-face-models">Models</a>). These are stored in the <code>HubModel</code> table; their API keys are encrypted the same way.</li>
 </ul>
 <p>Rules:</p>
 <ul>

@@ -80,6 +80,7 @@
         <a href="./">Getting started</a>
         <a href="configuration.html">Configuration</a>
         <a href="models.html">Models</a>
+        <a href="research.html">Research</a>
         <a href="deployment.html">Deployment</a>
         <a href="architecture.html" aria-current="page">Architecture</a>
         <a href="testing.html">Verification</a>
@@ -105,7 +106,7 @@
 <tr>
 <td>Worker</td>
 <td><code>tsx scripts/worker.ts</code></td>
-<td>Takes generation jobs off the Redis queue and calls the model for every row.</td>
+<td>Takes jobs off the Redis queue: generation, retries, comparison runs, embeddings and experiments.</td>
 </tr>
 <tr>
 <td>PostgreSQL</td>
@@ -121,6 +122,11 @@
 <td>laya-serve</td>
 <td>Docker or Python (optional)</td>
 <td>Self-hosted Laya model server.</td>
+</tr>
+<tr>
+<td>kev.serve</td>
+<td><code>make kev</code> (optional)</td>
+<td>Self-hosted Kev model server, one per checkpoint size.</td>
 </tr>
 </tbody></table></div>
 <p>The worker is required for full-column generation. Without it, jobs stay <code>QUEUED</code>. Previews don&#39;t need it.</p>
@@ -144,13 +150,19 @@
 <li><strong>Job</strong> holds progress counts and a ring buffer of the last 300 log lines.</li>
 <li><strong>DatasetChangeLog</strong> records manual edits (cells, rows, columns) for undo/redo.</li>
 <li><strong>AppSetting</strong> holds values saved on the Settings page (see <a href="configuration.html">Configuration</a>).</li>
+<li><strong>SmartColumn.referenceColumn / referenceMapping</strong> name a gold-label column for evaluation. It&#39;s never sent to a model.</li>
+<li><strong>ComparisonRun → ComparisonPrediction</strong>: another model answering the same version on the same rows, kept separate from Prediction so every other view still has one primary answer per row.</li>
+<li><strong>RowEmbedding</strong>: one Float32 vector per row per embedding space (encoder + source columns).</li>
+<li><strong>ReviewPlan</strong>: a frozen, ordered review queue from a strategy, with its parameters and per-row reasons.</li>
+<li><strong>Experiment</strong>: a saved Evaluation Lab configuration and its full results.</li>
+<li><strong>Job.jobType</strong> also covers <code>SMART_COLUMN_COMPARISON</code>, <code>EMBEDDINGS</code> and <code>EXPERIMENT</code>. <code>Job.label</code> names the run, and <code>Job.payload</code> holds type-specific parameters.</li>
 </ul>
 <h2 id="model-providers"><a class="anchor" href="#model-providers" aria-label="Link to this section">#</a>Model providers</h2>
 <p><code>src/lib/decision-models/</code>:</p>
 <ul>
 <li><code>catalog.ts</code>: model list, run-setting defaults and limits, <code>isLowConfidence</code>. Imported by both client and server code.</li>
 <li><code>system-one.ts</code>: a provider factory for any <code>/v1/systemone</code> server. Handles error mapping and confidence normalization.</li>
-<li><code>jev.ts</code> and <code>laya.ts</code>: the two providers.</li>
+<li><code>jev.ts</code>, <code>laya.ts</code> and <code>kev.ts</code>: the three providers. Kev resolves a base URL per model.</li>
 <li><code>index.ts</code>: <code>getDecisionModel(provider)</code>.</li>
 </ul>
 <p>Adding a provider that speaks the same protocol takes a catalog entry and a few lines calling <code>createSystemOneModel</code>. A provider with a different protocol needs its own implementation of the <code>DecisionModel</code> interface (<code>types.ts</code>).</p>
@@ -160,7 +172,7 @@ scripts/                     worker entry point, setup/dev/start scripts
 docker/                      container entrypoint, Laya image
 samples/                     example dataset
 src/app/api/                 REST handlers, one directory per resource
-src/app/w/[workspaceId]/     Overview, Data, Insights, Review, Templates, Settings
+src/app/w/[workspaceId]/     Overview, Data, Explore, Insights, Review, Evaluate, Templates, Activity, Settings
 src/components/data-grid/    virtualized grid, filters, column menus
 src/components/smart-column-builder/   the 7-step builder
 src/lib/decision-models/     providers and model catalog
@@ -168,6 +180,11 @@ src/lib/settings/            settings store, encryption, connection checks
 src/lib/smart-columns/       preview, generation, per-row execution
 src/lib/parsing/             CSV/XLSX/JSON/JSONL import and type inference
 src/lib/storage/             file storage (local disk; swap in S3 here)
+src/lib/review-selection/    review strategies (CARS and baselines), metrics, simulation, see research.md
+src/lib/evaluation/          quality summaries, experiment runner, CSV/LaTeX export
+src/lib/embeddings/          sentence encoders and the embedding job
+src/lib/huggingface/         Hub import and benchmark presets
+scripts/research/            headless study runner (pnpm research)
 </code></pre>
 
     </article>

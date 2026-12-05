@@ -80,6 +80,7 @@
         <a href="./">Getting started</a>
         <a href="configuration.html">Configuration</a>
         <a href="models.html" aria-current="page">Models</a>
+        <a href="research.html">Research</a>
         <a href="deployment.html">Deployment</a>
         <a href="architecture.html">Architecture</a>
         <a href="testing.html">Verification</a>
@@ -89,7 +90,7 @@
     <article class="prose">
 <h1>Models</h1>
 <p>IntelligiXL runs every Smart Column through a <strong>System One</strong> decision model: the model gets the row&#39;s source columns plus a typed question and returns a label, a probability for every option, and a confidence score. It never generates free text.</p>
-<p>Two providers are supported. Both speak the same wire protocol (<code>POST /v1/systemone</code>), so the app uses the TypeSafe SDK for both.</p>
+<p>Three providers are supported. All speak the same wire protocol (<code>POST /v1/systemone</code>), so the app uses the TypeSafe SDK for each.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -111,8 +112,15 @@
 <td><code>LAYA_BASE_URL</code>, optional <code>LAYA_API_KEY</code></td>
 <td>Open weights, runs on CPU or GPU.</td>
 </tr>
+<tr>
+<td><strong>Kev</strong></td>
+<td>Self-hosted <code>kev.serve</code></td>
+<td><code>KEV_0_8B_BASE_URL</code>, <code>KEV_4B_BASE_URL</code>, <code>KEV_9B_BASE_URL</code>, <code>KEV_27B_BASE_URL</code>, optional <code>KEV_API_KEY</code></td>
+<td>Open weights, 0.8B-27B. One server per size.</td>
+</tr>
 </tbody></table></div>
 <p>You can set both on the <strong>Settings</strong> page or as environment variables. See <a href="configuration.html">Configuration</a>.</p>
+<p>You can also add any other System One model from the Hugging Face Hub, such as a Laya fine-tune. See <a href="#hugging-face-models">Hugging Face models</a>.</p>
 <h2 id="model-ids"><a class="anchor" href="#model-ids" aria-label="Link to this section">#</a>Model IDs</h2>
 <p>Each Smart Column version stores <code>modelProvider</code> and <code>modelIdentifier</code>.</p>
 <div class="table-wrap"><table>
@@ -166,7 +174,32 @@
 <td><code>typed-decisions</code></td>
 <td>Fine-tuned for triage/routing/moderation.</td>
 </tr>
+<tr>
+<td><code>kev</code></td>
+<td><code>kev-0.8b</code></td>
+<td><code>kev-latest</code> at <code>KEV_0_8B_BASE_URL</code></td>
+<td>Qwen3.5-0.8B base. Runs on any Apple Silicon Mac.</td>
+</tr>
+<tr>
+<td><code>kev</code></td>
+<td><code>kev-4b</code></td>
+<td><code>kev-latest</code> at <code>KEV_4B_BASE_URL</code></td>
+<td>Qwen3.5-4B base. 32 GB Mac, L40S or H100.</td>
+</tr>
+<tr>
+<td><code>kev</code></td>
+<td><code>kev-9b</code></td>
+<td><code>kev-latest</code> at <code>KEV_9B_BASE_URL</code></td>
+<td>Qwen3.5-9B base. Same hardware class as 4B.</td>
+</tr>
+<tr>
+<td><code>kev</code></td>
+<td><code>kev-27b</code></td>
+<td><code>kev-latest</code> at <code>KEV_27B_BASE_URL</code></td>
+<td>Qwen3.8-27B. Needs an 80 GB GPU.</td>
+</tr>
 </tbody></table></div>
+<p>Models added from Hugging Face use provider <code>huggingface</code> and their Hub repo id as <code>modelIdentifier</code>, e.g. <code>2nugu/laya-ko</code>.</p>
 <p>The catalog lives in <a href="https://github.com/gauravfs-14/intelligiXL/blob/main/src/lib/decision-models/catalog.ts"><code>src/lib/decision-models/catalog.ts</code></a>. <code>GET /api/models</code> returns it with an <code>available</code> flag per model, which the builder uses to enable or disable choices.</p>
 <h2 id="question-types"><a class="anchor" href="#question-types" aria-label="Link to this section">#</a>Question types</h2>
 <div class="table-wrap"><table>
@@ -197,7 +230,8 @@
 <h2 id="confidence-and-review-thresholds"><a class="anchor" href="#confidence-and-review-thresholds" aria-label="Link to this section">#</a>Confidence and review thresholds</h2>
 <ul>
 <li>Confidence is a measure of how concentrated the probability distribution is: <code>(n · p_max − 1) / (n − 1)</code>, clamped to [0, 1]. This is TypeSafe&#39;s definition.</li>
-<li>Laya reports its own confidence differently (1 − normalized entropy). IntelligiXL ignores Laya&#39;s value and recomputes confidence from its probabilities using the formula above, so a threshold means the same thing on both providers.</li>
+<li>Laya reports its own confidence differently (1 − normalized entropy), and Kev&#39;s Score confidence is 1 − E|level − mode|/D. IntelligiXL ignores both and recomputes confidence from the probabilities using the formula above, so a threshold means the same thing on every provider.</li>
+<li>Budgeted review strategies (Review page, Evaluate page) use the full distributions, not just this number. See <a href="research.html">Research</a>.</li>
 <li>Each Smart Column has a <strong>review threshold</strong>, 80% by default. Predictions below it are flagged in the grid, counted on the dashboard, and shown first in the Review queue. You can set the review mode to &quot;Just record it&quot; to turn flagging off.</li>
 </ul>
 <p>Concentration is not the probability that an answer is correct. IntelligiXL has
@@ -263,15 +297,54 @@ LAYA_PORT=8000 laya-serve
 <li>Laya fits every option into one fixed token window. Past roughly 20 options with descriptions, it shortens the option text. The builder shows a warning in that case. With far more options, rows fail with a 422 error.</li>
 <li>Every Rating level needs a description. IntelligiXL always sends the level text, so this never fails.</li>
 </ul>
+<h2 id="running-kev"><a class="anchor" href="#running-kev" aria-label="Link to this section">#</a>Running Kev</h2>
+<p>Kev (<a href="https://github.com/jaredpalmer/kev" rel="noreferrer">github.com/jaredpalmer/kev</a>) is optional. <code>kev.serve</code> holds exactly one checkpoint and ignores the request&#39;s <code>model</code> field, so each size runs as its own server:</p>
+<pre><code class="language-bash">make kev                         # Kev-0.8B on :8009 (MLX on Apple Silicon, CUDA/ROCm on a GPU)
+KEV_SIZE=4b make kev             # Kev-4B on :8010
+</code></pre>
+<p><code>scripts/kev.sh</code> clones Kev into <code>.data/kev</code>, runs <code>uv sync --extra serve</code>, and starts the server. It needs <a href="https://docs.astral.sh/uv/" rel="noreferrer">uv</a>. The first start downloads the base model and adapter (about 1.7 GB for 0.8B). Then set the matching URL on the Settings page, e.g. Kev-0.8B → <code>http://localhost:8009</code>.</p>
+<p>The Settings page checks each URL&#39;s <code>GET /v1/models</code> and flags a server that is serving a different checkpoint than its slot says. Kev&#39;s training data overlaps several common benchmarks: see <a href="research.html#things-a-reviewer-will-ask-about">Research</a>.</p>
+<h2 id="hugging-face-models"><a class="anchor" href="#hugging-face-models" aria-label="Link to this section">#</a>Hugging Face models</h2>
+<p>Click <strong>Add from Hugging Face</strong> in the builder&#39;s <strong>Model &amp; tuning</strong> step, or on the Settings page, to search the Hub and add a model. Once added, a model shows up in the model picker and on <strong>Evaluate → Add a model to compare</strong> like any built-in one.</p>
+<p><strong>Only System One models can be added.</strong> The search lists only repos tagged <a href="https://huggingface.co/models?other=system-one" rel="noreferrer"><code>system-one</code></a>, and the server checks the tag again when a model is added, so pasting the id of any other repo is refused. The Kev repos (<code>jaredpalmer/kev-*</code>) aren&#39;t tagged <code>system-one</code>, so they stay on the built-in Kev entries above.</p>
+<p>Each model is served one of two ways:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Repo</th>
+<th>Runs on</th>
+<th>What you need</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A Laya checkpoint: tag <code>laya</code> with <code>model.safetensors</code> and <code>rl_agent_config.json</code> at the root, e.g. <code>TextCortex/laya-cybersec</code></td>
+<td>Your laya-serve</td>
+<td>Laya&#39;s server URL set (see <a href="#running-laya">Running Laya</a>), and the repo registered on laya-serve</td>
+</tr>
+<tr>
+<td>Any other System One repo, including GGUF and ONNX conversions of Laya, d1, drex and others</td>
+<td>Its own server that speaks <code>POST /v1/systemone</code></td>
+<td>That server&#39;s URL, and its API key if it needs one</td>
+</tr>
+</tbody></table></div>
+<p>laya-serve only serves the checkpoints it ships with plus the ones its operator registers in <code>LAYA_EXTRA_MODELS</code>. A raw third-party repo id in a request is refused. IntelligiXL sends each Laya fine-tune under a fixed name derived from its repo id, and the add dialog and the Settings page show the entry to register:</p>
+<pre><code class="language-bash">LAYA_EXTRA_MODELS=&#39;{&quot;textcortex--laya-cybersec&quot;: &quot;TextCortex/laya-cybersec&quot;}&#39; laya-serve
+</code></pre>
+<p>List several repos in the same JSON object. With <code>make docker-up</code>, set <code>LAYA_EXTRA_MODELS</code> in <code>.env</code> and the compose <code>laya</code> service passes it through. The Settings page checks each one against laya-serve and says when it isn&#39;t registered yet. The checkpoint downloads from Hugging Face on its first request.</p>
+<p>For Kev-style checkpoints, the server is <code>python -m kev.serve --run &lt;repo id&gt;</code>. Other families describe their server on the model card. The Settings page shows whether each server is reachable.</p>
+<p>A model can&#39;t be removed while it&#39;s the model of a Smart Column. Switch the column to another model first. Predictions it already made keep its repo id.</p>
+<p>Set <code>HF_TOKEN</code> to raise the Hub&#39;s anonymous rate limit, or to add gated and private repos your account can read.</p>
+<h2 id="comparing-models"><a class="anchor" href="#comparing-models" aria-label="Link to this section">#</a>Comparing models</h2>
+<p>On <strong>Evaluate → Setup</strong>, <strong>Add a model to compare… → Run on all rows</strong> answers the column&#39;s active version with another model and stores the result as a comparison run, alongside the column&#39;s own predictions and never replacing them. Comparison runs feed model-disagreement review strategies, per-model quality metrics and agreement statistics. A run resumes where it stopped, and retries only the rows that failed.</p>
 
     </article>
     <p class="doc-source"><a href="https://github.com/gauravfs-14/intelligiXL/blob/main/docs/models.md">Edit docs/models.md on GitHub</a></p>
     <nav class="pager" aria-label="Pages">
         <a href="configuration.html"><span>Previous</span>Configuration</a>
-        <a class="next" href="deployment.html"><span>Next</span>Deployment</a>
+        <a class="next" href="research.html"><span>Next</span>Research</a>
       </nav>
   </main>
-  <nav class="toc" aria-label="On this page"><p>On this page</p><a href="#model-ids">Model IDs</a><a href="#question-types">Question types</a><a href="#confidence-and-review-thresholds">Confidence and review thresholds</a><a href="#run-settings">Run settings</a><a href="#running-laya">Running Laya</a></nav>
+  <nav class="toc" aria-label="On this page"><p>On this page</p><a href="#model-ids">Model IDs</a><a href="#question-types">Question types</a><a href="#confidence-and-review-thresholds">Confidence and review thresholds</a><a href="#run-settings">Run settings</a><a href="#running-laya">Running Laya</a><a href="#running-kev">Running Kev</a><a href="#hugging-face-models">Hugging Face models</a><a href="#comparing-models">Comparing models</a></nav>
 </div>
 <footer>
   <div class="wrap foot">

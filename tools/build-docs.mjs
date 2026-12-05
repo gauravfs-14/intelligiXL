@@ -21,6 +21,7 @@ const PAGES = [
   { slug: "index", title: "Getting started", blurb: "What it does, setup, the make commands and current limits", source: "README.md" },
   { slug: "configuration", title: "Configuration", blurb: "Environment variables, the Settings page and secret encryption", source: "docs/configuration.md" },
   { slug: "models", title: "Models", blurb: "Providers, model IDs, confidence, review thresholds and run settings", source: "docs/models.md" },
+  { slug: "research", title: "Research", blurb: "Review strategies, metrics, statistics, the Evaluation Lab and the study runner", source: "docs/research.md" },
   { slug: "deployment", title: "Deployment", blurb: "Docker Compose, running on a host, volumes, backups and updates", source: "docs/deployment.md" },
   { slug: "architecture", title: "Architecture", blurb: "Processes, request flow, the data model and the code layout", source: "docs/architecture.md" },
   { slug: "testing", title: "Verification", blurb: "Unit checks and the API and worker integration suite", source: "docs/testing.md" },
