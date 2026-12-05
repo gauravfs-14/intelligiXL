@@ -1,7 +1,5 @@
 # IntelligiXL
 
-[![CI](https://github.com/gauravfs-14/intelligiXL/actions/workflows/ci.yml/badge.svg)](https://github.com/gauravfs-14/intelligiXL/actions/workflows/ci.yml)
-
 Local AI annotation workbench by [Gaurab Chhetri](https://gaurabchhetri.com.np).
 Source-available under [PolyForm Noncommercial 1.0.0](LICENSE), with required
 [attribution](NOTICE). Commercial use requires separate permission.
